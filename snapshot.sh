@@ -61,16 +61,16 @@ fi
 
 # ── 1. 备份数据库 ──
 TIMESTAMP=$(date '+%Y%m%d_%H%M%S')
+SEQUENCE=$(git tag -l 'snapshot-*' --sort=-creatordate | head -1 | grep -oP 's\d+' || echo "s00")
+NEXT_SEQ=$(echo "$SEQUENCE" | sed 's/s0*//' | awk '{printf "s%02d", $1+1}')
+TAG_NAME="snapshot-${TIMESTAMP}-${NEXT_SEQ}"
 DESCRIPTION="${*:-自动快照}"
-# 清理描述中的特殊字符，用于标签
-TAG_SAFE=$(echo "$DESCRIPTION" | sed 's/[ \t]/-/g' | sed 's/[^a-zA-Z0-9_-]/-/g' | sed 's/-\+/-/g' | sed 's/^-\|-$//g' | cut -c1-40)
-TAG_NAME="snapshot-${TIMESTAMP}-${TAG_SAFE}"
 
 echo "📸 HRMS 快照: $DESCRIPTION"
 echo "═══════════════════════════════════════"
 
 # 创建快照目录
-BACKUP_PATH="${SNAPSHOT_DIR}/${TIMESTAMP}_${TAG_SAFE}"
+BACKUP_PATH="${SNAPSHOT_DIR}/${TIMESTAMP}"
 mkdir -p "$BACKUP_PATH"
 
 # 确保 snapshots 目录本身被 Git 跟踪（放一个占位文件）
