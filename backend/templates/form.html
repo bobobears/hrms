@@ -570,6 +570,32 @@
         statusEl.addEventListener('change', toggleResignFields);
         toggleResignFields();
 
+        // ── 身份证号自动提取出生日期 ──
+        document.getElementById('id_card').addEventListener('input', function(e) {
+            const idCard = e.target.value.trim();
+            const birthDateInput = document.getElementById('birth_date');
+            // 只在新输入且出生日期为空时自动填写
+            if (birthDateInput.value) return;
+            // 身份证号第7-14位 = 出生日期 (18位或15位)
+            let year, month, day;
+            if (idCard.length >= 18) {
+                year = idCard.substring(6, 10);
+                month = idCard.substring(10, 12);
+                day = idCard.substring(12, 14);
+            } else if (idCard.length >= 15) {
+                year = '19' + idCard.substring(6, 8);
+                month = idCard.substring(8, 10);
+                day = idCard.substring(10, 12);
+            } else {
+                return;
+            }
+            const dateStr = `${year}-${month}-${day}`;
+            // 校验为有效日期
+            if (!isNaN(Date.parse(dateStr))) {
+                birthDateInput.value = dateStr;
+            }
+        });
+
         // ── 执业范围级联选择器 ──
         const SCOPE_DATA = {
             '医学': ['全科', '内科', '外科', '妇产科', '儿科', '骨科', '儿童保健', '妇女保健', '精神科', '影像专业', '中医专业', '中西医结合', '中医康复'],
