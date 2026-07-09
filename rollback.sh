@@ -105,19 +105,17 @@ git reset --hard "$TAG"
 echo "  ✅ 代码已回滚到: $(git rev-parse --short HEAD)"
 
 # ── 恢复数据库 ──
-# 从标签中提取时间戳部分，找到对应的备份目录
-SNAPSHOT_TIME=$(echo "$TAG" | sed 's/^snapshot-//' | sed 's/-.*$//')
+# 从标签名中提取时间戳部分: snapshot-20260709_125356-s01 → 20260709_125356
+SNAPSHOT_TIME=$(echo "$TAG" | sed 's/^snapshot-//; s/-s[0-9]*$//')
 BACKUP_DIR="snapshots"
-MATCHES=$(find "$BACKUP_DIR" -maxdepth 1 -type d -name "${SNAPSHOT_TIME}_*" 2>/dev/null || true)
+MATCHES=$(find "$BACKUP_DIR" -maxdepth 1 -type d -name "${SNAPSHOT_TIME}" 2>/dev/null || true)
 
 if [ -n "$MATCHES" ]; then
-    # 取第一个匹配
-    LATEST_DB=$(echo "$MATCHES" | head -1)
-    if [ -f "${LATEST_DB}/hrms.db" ]; then
-        cp "${LATEST_DB}/hrms.db" db/hrms.db
-        echo "  ✅ 数据库已恢复: ${LATEST_DB}/hrms.db"
+    if [ -f "${MATCHES}/hrms.db" ]; then
+        cp "${MATCHES}/hrms.db" db/hrms.db
+        echo "  ✅ 数据库已恢复: ${MATCHES}/hrms.db"
     else
-        echo "  ⚠️  标签对应的备份目录中无 hrms.db"
+        echo "  ⚠️  快照目录中无 hrms.db"
     fi
 else
     echo "  ℹ️  没有找到对应的数据库备份，数据库未更改"
