@@ -8,6 +8,7 @@ build/
 
 # 数据库（不跟踪 .db 文件，由快照脚本管理快照）
 db/hrms.db
+snapshots/*/hrms.db
 
 # 操作系统
 .DS_Store

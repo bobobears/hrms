@@ -63,7 +63,7 @@ fi
 TIMESTAMP=$(date '+%Y%m%d_%H%M%S')
 DESCRIPTION="${*:-自动快照}"
 # 清理描述中的特殊字符，用于标签
-TAG_SAFE=$(echo "$DESCRIPTION" | sed 's/[^a-zA-Z0-9_\u4e00-\u9fa5-]/-/g' | sed 's/-\+/-/g' | sed 's/^-\|-$//g' | cut -c1-40)
+TAG_SAFE=$(echo "$DESCRIPTION" | sed 's/[^a-zA-Z0-9_-]/-/g' | sed 's/-\+/-/g' | sed 's/^-\|-$//g' | cut -c1-40)
 TAG_NAME="snapshot-${TIMESTAMP}-${TAG_SAFE}"
 
 echo "📸 HRMS 快照: $DESCRIPTION"
@@ -72,6 +72,11 @@ echo "════════════════════════�
 # 创建快照目录
 BACKUP_PATH="${SNAPSHOT_DIR}/${TIMESTAMP}_${TAG_SAFE}"
 mkdir -p "$BACKUP_PATH"
+
+# 确保 snapshots 目录本身被 Git 跟踪（放一个占位文件）
+if [ ! -f "${SNAPSHOT_DIR}/.gitkeep" ]; then
+    touch "${SNAPSHOT_DIR}/.gitkeep"
+fi
 
 # 备份数据库（如果存在）
 if [ -f db/hrms.db ]; then
