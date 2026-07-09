@@ -63,7 +63,7 @@ fi
 TIMESTAMP=$(date '+%Y%m%d_%H%M%S')
 DESCRIPTION="${*:-自动快照}"
 # 清理描述中的特殊字符，用于标签
-TAG_SAFE=$(echo "$DESCRIPTION" | sed 's/[^a-zA-Z0-9_-]/-/g' | sed 's/-\+/-/g' | sed 's/^-\|-$//g' | cut -c1-40)
+TAG_SAFE=$(echo "$DESCRIPTION" | sed 's/[ \t]/-/g' | sed 's/[^a-zA-Z0-9_-]/-/g' | sed 's/-\+/-/g' | sed 's/^-\|-$//g' | cut -c1-40)
 TAG_NAME="snapshot-${TIMESTAMP}-${TAG_SAFE}"
 
 echo "📸 HRMS 快照: $DESCRIPTION"
