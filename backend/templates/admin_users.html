@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 — HRMS</title>
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --text: #1e293b; --text-secondary: #64748b; --success: #22c55e; --danger: #ef4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 0; margin-bottom: 24px; }
+        .header-inner { max-width: 900px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .container { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 6px; font-size: 14px;
+            font-weight: 500; cursor: pointer; border: 1px solid transparent;
+            text-decoration: none; transition: all 0.15s;
+        }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: var(--bg); border-color: var(--text-secondary); }
+        .btn-sm { padding: 4px 10px; font-size: 13px; }
+        .btn-danger { background: var(--danger); color: #fff; }
+
+        .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 14px; text-align: left; font-size: 14px; }
+        th { background: var(--bg); font-weight: 600; color: var(--text-secondary); font-size: 13px; border-bottom: 1px solid var(--border); }
+        td { border-bottom: 1px solid var(--border); }
+        .badge-admin { background: #fef2f2; color: #991b1b; }
+        .badge-editor { background: #fef3c7; color: #92400e; }
+        .badge-viewer { background: #f3f4f6; color: #6b7280; }
+
+        /* 弹出表单 */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 10000; display: none; align-items: center; justify-content: center; }
+        .modal-overlay.show { display: flex; }
+        .modal { background: var(--card); border-radius: 10px; max-width: 450px; width: 90%; padding: 24px; box-shadow: 0 8px 30px rgba(0,0,0,0.15); }
+        .modal h2 { font-size: 18px; margin-bottom: 16px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 500; color: #334155; margin-bottom: 4px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; outline: none;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+        .modal-footer { display: flex; gap: 12px; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 16px; }
+
+        .toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 14px; z-index: 99999; opacity: 0; transition: opacity 0.3s; }
+        .toast.show { opacity: 1; }
+        .toast-success { background: var(--success); }
+        .toast-error { background: var(--danger); }
+
+        .empty { text-align: center; padding: 40px; color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-inner">
+            <h1>👥 用户管理</h1>
+            <div style="display:flex;align-items:center;gap:12px;">
+                <a href="/" class="btn btn-outline btn-sm">← 返回首页</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <span style="font-size:14px;color:var(--text-secondary);">共 <strong>{{ users|length }}</strong> 个用户</span>
+            <button class="btn btn-primary" onclick="showAddModal()">＋ 新增用户</button>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>用户名</th>
+                        <th>显示名称</th>
+                        <th>角色</th>
+                        <th>状态</th>
+                        <th>创建时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td><strong>{{ u.username }}</strong></td>
+                        <td>{{ u.display_name }}</td>
+                        <td><span class="badge badge-{{ u.role }}">{{ u.role }}</span></td>
+                        <td>{{ "✅ 启用" if u.active else "❌ 禁用" }}</td>
+                        <td style="color:var(--text-secondary);font-size:13px;">{{ u.created_at[:10] }}</td>
+                        <td>
+                            <div class="actions" style="display:flex;gap:6px;">
+                                {% if u.username != 'admin' %}
+                                <button class="btn btn-outline btn-sm" onclick="editUser({{ u.id }}, '{{ u.username }}', '{{ u.display_name }}', '{{ u.role }}', {{ u.active }})">编辑</button>
+                                <button class="btn btn-outline btn-sm" onclick="deleteUser({{ u.id }}, '{{ u.username }}')" style="color:var(--danger);">删除</button>
+                                {% else %}
+                                <span style="color:var(--text-secondary);font-size:13px;">内置超级管理员</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6"><div class="empty">暂无用户</div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 新增/编辑弹窗 -->
+    <div class="modal-overlay" id="userModal">
+        <div class="modal">
+            <h2 id="modalTitle">新增用户</h2>
+            <form id="userForm" onsubmit="saveUser(event)">
+                <input type="hidden" id="editUserId" value="">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" required minlength="2" placeholder="至少2个字符">
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" placeholder="至少6个字符（新增时必须填写）">
+                </div>
+                <div class="form-group">
+                    <label for="displayName">显示名称</label>
+                    <input type="text" id="displayName" placeholder="留空则使用用户名">
+                </div>
+                <div class="form-group">
+                    <label for="role">角色</label>
+                    <select id="role">
+                        <option value="admin">admin — 系统管理员（最高权限）</option>
+                        <option value="editor">editor — 编辑员（可新增/编辑/导出员工）</option>
+                        <option value="viewer" selected>viewer — 查看员（仅可查看员工信息）</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = '新增用户';
+            document.getElementById('editUserId').value = '';
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('password').required = true;
+            document.getElementById('password').placeholder = '至少6个字符';
+            document.getElementById('displayName').value = '';
+            document.getElementById('role').value = 'viewer';
+            document.getElementById('userModal').classList.add('show');
+        }
+
+        function editUser(id, username, displayName, role, active) {
+            document.getElementById('modalTitle').textContent = '编辑用户';
+            document.getElementById('editUserId').value = id;
+            document.getElementById('username').value = username;
+            document.getElementById('username').disabled = true;
+            document.getElementById('password').value = '';
+            document.getElementById('password').required = false;
+            document.getElementById('password').placeholder = '留空则不修改密码';
+            document.getElementById('displayName').value = displayName;
+            document.getElementById('role').value = role;
+            document.getElementById('userModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('userModal').classList.remove('show');
+            document.getElementById('username').disabled = false;
+        }
+
+        async function saveUser(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editUserId').value;
+            const isNew = !editId;
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const displayName = document.getElementById('displayName').value.trim();
+            const role = document.getElementById('role').value;
+
+            if (isNew && (!password || password.length < 6)) {
+                toast('密码至少6个字符', 'error'); return;
+            }
+
+            try {
+                let resp;
+                if (isNew) {
+                    resp = await fetch('/api/admin/users', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({username, password, display_name: displayName || username, role}),
+                    });
+                } else {
+                    const body = {role};
+                    if (displayName) body.display_name = displayName;
+                    if (password) body.password = password;
+                    resp = await fetch(`/api/admin/users/${editId}`, {
+                        method: 'PUT',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(body),
+                    });
+                }
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || '操作失败');
+                }
+
+                closeModal();
+                toast(isNew ? '用户创建成功' : '用户更新成功', 'success');
+                setTimeout(() => location.reload(), 800);
+            } catch (err) {
+                toast(err.message, 'error');
+            }
+        }
+
+        async function deleteUser(id, username) {
+            if (!confirm(`确定要删除用户「${username}」？此操作不可撤销。`)) return;
+            try {
+                const resp = await fetch(`/api/admin/users/${id}`, {method: 'DELETE'});
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || '删除失败');
+                }
+                toast(`用户「${username}」已删除`, 'success');
+                setTimeout(() => location.reload(), 800);
+            } catch (err) {
+                toast(err.message, 'error');
+            }
+        }
+
+        function toast(msg, type) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = 'toast toast-' + type + ' show';
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        // 点击遮罩关闭弹窗
+        document.getElementById('userModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+</body>
+</html>

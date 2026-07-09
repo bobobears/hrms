@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRMS — {{ '编辑合同' if edit_mode else '新增合同' }}</title>
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --text: #1e293b; --text-secondary: #64748b; --danger: #ef4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+        .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 0; margin-bottom: 24px; }
+        .header-inner { max-width: 800px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .nav-links a { font-size: 13px; color: var(--text-secondary); text-decoration: none; margin-left: 12px; }
+        .nav-links a:hover { color: var(--primary); }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group.full { grid-column: 1 / -1; }
+        .form-group label { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: var(--card); width: 100%;
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+
+        .form-actions { display: flex; gap: 12px; margin-top: 24px; justify-content: flex-end; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid transparent; text-decoration: none; transition: all 0.15s; }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: var(--bg); border-color: var(--text-secondary); }
+
+        .section-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+        .error-msg { display: none; background: #fef2f2; border: 1px solid var(--danger); color: #991b1b; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-inner">
+            <h1>{{ '编辑合同' if edit_mode else '新增合同' }}</h1>
+            <div class="nav-links">
+                <a href="/contracts">← 返回列表</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div id="errorMsg" class="error-msg"></div>
+
+            {% if employees and employees|length == 1 %}
+            {% set emp = employees[0] %}
+            <div class="section-title">📋 员工信息</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>员工工号</label>
+                    <input type="text" value="{{ emp.employee_id }}" disabled style="background:var(--bg);">
+                    <input type="hidden" id="employeeId" value="{{ emp.employee_id }}">
+                </div>
+                <div class="form-group">
+                    <label>员工姓名</label>
+                    <input type="text" value="{{ emp.name }}" disabled style="background:var(--bg);">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>部门</label>
+                    <input type="text" value="{{ emp.department }}" disabled style="background:var(--bg);">
+                </div>
+                <div class="form-group">
+                    <label>职务</label>
+                    <input type="text" value="{{ emp.position }}" disabled style="background:var(--bg);">
+                </div>
+            </div>
+            {% else %}
+            <div class="form-group full" style="margin-bottom:16px;">
+                <label>员工工号 <span style="color:var(--danger);">*</span></label>
+                <input type="text" id="employeeId" placeholder="输入员工工号" value="{{ contract.employee_id if contract else '' }}">
+            </div>
+            {% endif %}
+
+            <div class="section-title">📄 合同信息</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>合同类型 <span style="color:var(--danger);">*</span></label>
+                    <select id="contractType">
+                        {% for t in contract_types %}
+                        <option value="{{ t }}" {% if contract and contract.contract_type == t %}selected{% endif %}>{{ t }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>合同状态</label>
+                    <select id="status">
+                        <option value="生效" {% if contract and contract.status == '生效' %}selected{% endif %}>生效</option>
+                        <option value="已到期" {% if contract and contract.status == '已到期' %}selected{% endif %}>已到期</option>
+                        <option value="已解除" {% if contract and contract.status == '已解除' %}selected{% endif %}>已解除</option>
+                        <option value="续签中" {% if contract and contract.status == '续签中' %}selected{% endif %}>续签中</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>合同开始日期 <span style="color:var(--danger);">*</span></label>
+                    <input type="date" id="startDate" value="{{ contract.start_date if contract else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>合同结束日期</label>
+                    <input type="date" id="endDate" value="{{ contract.end_date if contract else '' }}">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>试用期开始</label>
+                    <input type="date" id="probationStart" value="{{ contract.probation_start if contract else '' }}">
+                </div>
+                <div class="form-group">
+                    <label>试用期结束</label>
+                    <input type="date" id="probationEnd" value="{{ contract.probation_end if contract else '' }}">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>每周工作小时数</label>
+                    <input type="text" id="workHours" value="{{ contract.work_hours_weekly if contract else '40' }}" placeholder="40">
+                </div>
+                <div class="form-group">
+                    <label>岗位/职务</label>
+                    <input type="text" id="position" value="{{ contract.position if contract else '' }}" placeholder="如：全科医师">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>试用期工资标准</label>
+                    <input type="text" id="probationSalary" value="{{ contract.probation_salary if contract else '' }}" placeholder="元/月">
+                </div>
+                <div class="form-group">
+                    <label>正式工资标准</label>
+                    <input type="text" id="formalSalary" value="{{ contract.formal_salary if contract else '' }}" placeholder="元/月">
+                </div>
+            </div>
+            <div class="form-group full">
+                <label>备注</label>
+                <textarea id="notes" placeholder="其他说明…">{{ contract.notes if contract else '' }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <a href="/contracts" class="btn btn-outline">取消</a>
+                <button class="btn btn-primary" onclick="saveContract()">{{ '保存修改' if edit_mode else '创建合同' }}</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showError(msg) {
+            const el = document.getElementById('errorMsg');
+            el.textContent = msg;
+            el.style.display = 'block';
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function saveContract() {
+            const employeeId = document.getElementById('employeeId').value.trim();
+            const contractType = document.getElementById('contractType').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const status = document.getElementById('status').value;
+
+            if (!employeeId) { showError('请输入员工工号'); return; }
+            if (!startDate) { showError('请选择合同开始日期'); return; }
+            if (endDate && endDate < startDate) { showError('结束日期不能早于开始日期'); return; }
+
+            const data = {
+                employee_id: employeeId,
+                contract_type: contractType,
+                start_date: startDate,
+                end_date: endDate || null,
+                probation_start: document.getElementById('probationStart').value || null,
+                probation_end: document.getElementById('probationEnd').value || null,
+                work_hours_weekly: document.getElementById('workHours').value || '40',
+                position: document.getElementById('position').value.trim() || null,
+                probation_salary: document.getElementById('probationSalary').value.trim() || null,
+                formal_salary: document.getElementById('formalSalary').value.trim() || null,
+                status: status,
+                notes: document.getElementById('notes').value.trim() || null
+            };
+
+            {% if edit_mode %}
+            // PUT: 更新
+            fetch('/api/contracts/{{ contract.id }}', {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.ok) { window.location.href = '/contracts/{{ contract.id }}'; }
+                else { showError(d.detail || '保存失败'); }
+            })
+            .catch(e => showError('请求失败: ' + e));
+            {% else %}
+            // POST: 新建
+            fetch('/api/contracts', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            })
+            .then(r => r.json())
+            .then(d => {
+                if (d.ok) { window.location.href = '/contracts/' + d.id; }
+                else { showError(d.detail || '创建失败'); }
+            })
+            .catch(e => showError('请求失败: ' + e));
+            {% endif %}
+        }
+    </script>
+</body>
+</html>

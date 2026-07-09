@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRMS — 合同管理</title>
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --text: #1e293b; --text-secondary: #64748b; --success: #22c55e; --danger: #ef4444; --warning: #f59e0b; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 0; margin-bottom: 24px; }
+        .header-inner { max-width: 1200px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .header h1 small { font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-left: 8px; }
+        .nav-links { display: flex; gap: 12px; align-items: center; }
+        .nav-links a { font-size: 13px; color: var(--text-secondary); text-decoration: none; }
+        .nav-links a:hover { color: var(--primary); }
+
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid transparent; text-decoration: none; transition: all 0.15s; }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: var(--bg); border-color: var(--text-secondary); }
+        .btn-sm { padding: 4px 10px; font-size: 13px; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-warning { background: var(--warning); color: #fff; }
+
+        .toolbar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+        .toolbar-left { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .toolbar input, .toolbar select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: var(--card); }
+        .toolbar input { min-width: 200px; }
+
+        /* 到期提醒横幅 */
+        .alert-banner { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px 16px; margin-bottom: 20px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+        .alert-banner strong { color: #92400e; }
+
+        .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 14px; text-align: left; font-size: 14px; }
+        th { background: var(--bg); font-weight: 600; color: var(--text-secondary); font-size: 13px; border-bottom: 1px solid var(--border); }
+        td { border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f1f5f9; }
+
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-expired { background: #fef2f2; color: #991b1b; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-default { background: #f3f4f6; color: #6b7280; }
+
+        .actions { display: flex; gap: 6px; }
+        .empty { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+        .empty p { font-size: 16px; margin-bottom: 16px; }
+        .empty .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-inner">
+            <h1>📄 合同管理 <small>HRMS v1.0</small></h1>
+            <div class="nav-links">
+                <span style="font-size:13px;color:var(--text-secondary);">👤 {{ current_user.display_name }}</span>
+                <a href="/">← 返回首页</a>
+                {% if current_user.role in ('admin', 'editor') %}
+                <a href="/contracts/add" class="btn btn-primary btn-sm">＋ 新增合同</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 到期提醒 -->
+        {% if expiring_soon %}
+        <div class="alert-banner">
+            ⚠️ <strong>{{ expiring_soon|length }} 份合同</strong> 将在本年度内到期，请及时处理续签。
+        </div>
+        {% endif %}
+
+        <!-- 搜索栏 -->
+        <div class="toolbar">
+            <div class="toolbar-left">
+                <input type="text" id="searchInput" placeholder="搜索工号、姓名…" value="{{ query }}" oninput="filterTable()">
+                <select id="statusFilter" onchange="filterTable()">
+                    <option value="">全部状态</option>
+                    <option value="生效" {% if status_filter == '生效' %}selected{% endif %}>生效</option>
+                    <option value="已到期" {% if status_filter == '已到期' %}selected{% endif %}>已到期</option>
+                    <option value="已解除" {% if status_filter == '已解除' %}selected{% endif %}>已解除</option>
+                    <option value="续签中" {% if status_filter == '续签中' %}selected{% endif %}>续签中</option>
+                </select>
+            </div>
+            <span style="font-size:13px;color:var(--text-secondary);">共 {{ contracts|length }} 份合同</span>
+        </div>
+
+        <!-- 合同列表 -->
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>员工工号</th>
+                        <th>员工姓名</th>
+                        <th>合同类型</th>
+                        <th>起止日期</th>
+                        <th>岗位</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="contractTable">
+                    {% for c in contracts %}
+                    <tr>
+                        <td><strong>{{ c.employee_id }}</strong></td>
+                        <td>{{ c.emp_name or '—' }}</td>
+                        <td>{{ c.contract_type }}</td>
+                        <td>
+                            {{ c.start_date }}
+                            {% if c.end_date %}
+                            ~ {{ c.end_date }}
+                            {% endif %}
+                        </td>
+                        <td>{{ c.position or c.emp_dept or '—' }}</td>
+                        <td>
+                            {% if c.status == '生效' and c.end_date and c.end_date < now %}
+                                <span class="badge badge-expired">已到期</span>
+                            {% elif c.status == '生效' and c.end_date and c.end_date < (now[:4] + '-12-31') %}
+                                <span class="badge badge-warning">{{ c.status }}</span>
+                            {% else %}
+                                <span class="badge badge-{{ 'active' if c.status == '生效' else 'default' }}">{{ c.status or '生效' }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <a href="/contracts/{{ c.id }}" class="btn btn-outline btn-sm">查看</a>
+                                {% if current_user.role in ('admin', 'editor') %}
+                                <a href="/contracts/{{ c.id }}/edit" class="btn btn-outline btn-sm">编辑</a>
+                                <button class="btn btn-danger btn-sm" onclick="deleteContract({{ c.id }})">删除</button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty">
+                                <div class="icon">📄</div>
+                                <p>还没有合同记录</p>
+                                {% if current_user.role in ('admin', 'editor') %}
+                                <a href="/contracts/add" class="btn btn-primary">新增第一份合同</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function filterTable() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const status = document.getElementById('statusFilter').value;
+            const rows = document.querySelectorAll('#contractTable tr');
+            rows.forEach(row => {
+                let show = true;
+                if (q && !row.textContent.toLowerCase().includes(q)) show = false;
+                if (status) {
+                    const cell = row.cells[5];
+                    if (cell && !cell.textContent.trim().startsWith(status)) show = false;
+                }
+                row.style.display = show ? '' : 'none';
+            });
+        }
+
+        function deleteContract(id) {
+            if (!confirm('确定删除此合同？')) return;
+            fetch(`/api/contracts/${id}`, { method: 'DELETE' })
+                .then(r => r.json())
+                .then(d => { if (d.ok) location.reload(); else alert('删除失败: ' + (d.detail || '未知错误')); })
+                .catch(e => alert('请求失败: ' + e));
+        }
+    </script>
+</body>
+</html>

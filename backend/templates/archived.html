@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>离职人员 — HRMS</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 0;
+            margin-bottom: 24px;
+        }
+        .header-inner {
+            max-width: 1200px; margin: 0 auto; padding: 0 20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .header h1 small { font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-left: 8px; }
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 6px; font-size: 14px;
+            font-weight: 500; cursor: pointer; border: 1px solid transparent;
+            text-decoration: none; transition: all 0.15s;
+        }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-outline {
+            background: transparent; color: var(--text); border-color: var(--border);
+        }
+        .btn-outline:hover { background: var(--bg); border-color: var(--text-secondary); }
+        .btn-sm { padding: 4px 10px; font-size: 13px; }
+        .search-bar {
+            display: flex; gap: 12px; margin-bottom: 20px;
+        }
+        .search-bar input {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+            font-size: 14px; background: var(--card); flex: 1; min-width: 200px;
+        }
+        .table-wrap {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 8px; overflow: hidden;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 14px; text-align: left; font-size: 14px; }
+        th {
+            background: var(--bg); font-weight: 600; color: var(--text-secondary);
+            font-size: 13px; border-bottom: 1px solid var(--border);
+        }
+        td { border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f1f5f9; }
+        .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 12px;
+            font-size: 12px; font-weight: 500;
+        }
+        .badge-inactive { background: #fef2f2; color: #991b1b; }
+        .badge-leave { background: #fef3c7; color: #92400e; }
+        .empty { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+        .empty p { font-size: 16px; }
+        .empty .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        .actions { display: flex; gap: 6px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-inner">
+            <h1>
+                📋 离职人员
+                <small>{{ employees|length }} 人</small>
+            </h1>
+            <div style="display:flex;align-items:center;gap:12px;">
+                <span style="font-size:13px;color:var(--text-secondary);">
+                    👤 {{ current_user.display_name }}
+                </span>
+                <a href="/" class="btn btn-outline btn-sm">← 返回首页</a>
+                <a href="/logout" class="btn btn-outline" style="font-size:13px;">退出</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="搜索姓名、工号、部门…" oninput="filterTable()">
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>工号</th>
+                        <th>姓名</th>
+                        <th>部门</th>
+                        <th>岗位</th>
+                        <th>电话</th>
+                        <th>状态</th>
+                        <th>离职日期</th>
+                        <th>离职原因</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="employeeTable">
+                    {% for emp in employees %}
+                    <tr>
+                        <td><strong>{{ emp.employee_id }}</strong></td>
+                        <td><a href="/view/{{ emp.employee_id }}" style="color:var(--primary);text-decoration:none;">{{ emp.name }}</a></td>
+                        <td>{{ emp.department }}</td>
+                        <td>{{ emp.position }}</td>
+                        <td>{{ emp.phone }}</td>
+                        <td>
+                            <span class="badge badge-inactive">离职</span>
+                        </td>
+                        <td>{{ emp.resign_date or '-' }}</td>
+                        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ emp.resign_reason or '-' }}</td>
+                        <td>
+                            <a href="/view/{{ emp.employee_id }}" class="btn btn-outline btn-sm">查看</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty">
+                                <div class="icon">📭</div>
+                                <p>暂无离职人员记录</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function filterTable() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('#employeeTable tr').forEach(row => {
+                row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>

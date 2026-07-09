@@ -1,0 +1,5 @@
+:443 {
+    tls /etc/ssl/caddy/self-signed.crt /etc/ssl/caddy/self-signed.key
+    encode gzip
+    reverse_proxy localhost:8000
+}

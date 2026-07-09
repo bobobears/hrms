@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的账户 — HRMS</title>
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --text: #1e293b; --text-secondary: #64748b; --success: #22c55e; --danger: #ef4444; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 0; margin-bottom: 24px; }
+        .header-inner { max-width: 600px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .container { max-width: 600px; margin: 0 auto; padding: 0 20px; }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 16px; }
+        .card h2 { font-size: 16px; font-weight: 600; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+        .info-row { display: flex; justify-content: space-between; padding: 10px 0; font-size: 14px; }
+        .info-row + .info-row { border-top: 1px solid var(--border); }
+        .info-row .label { color: var(--text-secondary); }
+        .info-row .value { font-weight: 500; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 6px; font-size: 14px;
+            font-weight: 500; cursor: pointer; border: 1px solid transparent;
+            text-decoration: none; transition: all 0.15s;
+        }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: var(--bg); border-color: var(--text-secondary); }
+        .btn-sm { padding: 4px 10px; font-size: 13px; }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 500; color: #334155; margin-bottom: 4px; }
+        .form-group input {
+            width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+            font-size: 14px; outline: none;
+        }
+        .form-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+
+        .toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 14px; z-index: 9999; opacity: 0; transition: opacity 0.3s; }
+        .toast.show { opacity: 1; }
+        .toast-success { background: var(--success); }
+        .toast-error { background: var(--danger); }
+
+        .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 500;
+        }
+        .badge-admin { background: #fef2f2; color: #991b1b; }
+        .badge-editor { background: #fef3c7; color: #92400e; }
+        .badge-viewer { background: #f3f4f6; color: #6b7280; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-inner">
+            <h1>🔑 我的账户</h1>
+            <a href="/" class="btn btn-outline btn-sm">← 返回首页</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 账户信息 -->
+        <div class="card">
+            <h2>账户信息</h2>
+            <div class="info-row"><span class="label">用户名</span><span class="value">{{ current_user.username }}</span></div>
+            <div class="info-row"><span class="label">显示名称</span><span class="value">{{ current_user.display_name }}</span></div>
+            <div class="info-row">
+                <span class="label">角色</span>
+                <span class="value">
+                    <span class="badge badge-{{ current_user.role }}">{{ current_user.role }}</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- 修改密码 -->
+        <div class="card">
+            <h2>修改密码</h2>
+            <form id="pwForm" onsubmit="changePw(event)">
+                <div class="form-group">
+                    <label for="oldPw">当前密码</label>
+                    <input type="password" id="oldPw" required placeholder="请输入当前密码">
+                </div>
+                <div class="form-group">
+                    <label for="newPw">新密码</label>
+                    <input type="password" id="newPw" required minlength="6" placeholder="至少6个字符">
+                </div>
+                <div class="form-group">
+                    <label for="confirmPw">确认新密码</label>
+                    <input type="password" id="confirmPw" required minlength="6" placeholder="再次输入新密码">
+                </div>
+                <button type="submit" class="btn btn-primary" id="pwSubmitBtn">保存修改</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        async function changePw(e) {
+            e.preventDefault();
+            const oldPw = document.getElementById('oldPw').value;
+            const newPw = document.getElementById('newPw').value;
+            const confirmPw = document.getElementById('confirmPw').value;
+
+            if (newPw !== confirmPw) {
+                toast('两次输入的新密码不一致', 'error');
+                return;
+            }
+            if (newPw.length < 6) {
+                toast('新密码至少6个字符', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('pwSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = '保存中…';
+
+            try {
+                const resp = await fetch('/api/account/change-password', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({old_password: oldPw, new_password: newPw}),
+                });
+
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || '修改失败');
+                }
+
+                toast('✅ 密码修改成功', 'success');
+                document.getElementById('pwForm').reset();
+            } catch (err) {
+                toast('❌ ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '保存修改';
+            }
+        }
+
+        function toast(msg, type) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = 'toast toast-' + type + ' show';
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>

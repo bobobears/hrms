@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ employee.name }} — 员工详情</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+            background: var(--bg); color: var(--text); line-height: 1.6;
+        }
+        .header {
+            background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 0;
+        }
+        .header-inner {
+            max-width: 800px; margin: 0 auto; padding: 0 20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 6px; font-size: 14px;
+            font-weight: 500; cursor: pointer; border: 1px solid transparent;
+            text-decoration: none; transition: all 0.15s;
+        }
+        .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: var(--bg); }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { opacity: 0.9; }
+
+        .profile-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+            overflow: hidden; margin-bottom: 20px;
+        }
+        .profile-header {
+            background: linear-gradient(135deg, var(--primary), #1d4ed8);
+            color: #fff; padding: 28px 24px;
+        }
+        .profile-header h2 { font-size: 22px; font-weight: 600; }
+        .profile-header .meta { font-size: 14px; opacity: 0.85; margin-top: 4px; }
+
+        .info-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+        }
+        .info-item {
+            padding: 14px 24px; border-bottom: 1px solid var(--border);
+        }
+        .info-item:nth-last-child(-n+2) { border-bottom: none; }
+        .info-item.full { grid-column: 1 / -1; }
+        .info-item .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+        .info-item .value { font-size: 15px; font-weight: 500; }
+
+        .detail-section { margin-bottom: 16px; }
+        .detail-section h3 {
+            font-size: 16px; font-weight: 600; margin-bottom: 8px;
+            padding-left: 24px; margin-top: -4px;
+        }
+
+        .badge {
+            display: inline-block; padding: 3px 10px; border-radius: 12px;
+            font-size: 13px; font-weight: 500;
+        }
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-inactive { background: #fef2f2; color: #991b1b; }
+        .badge-retired { background: #f3f4f6; color: #6b7280; }
+        .badge-leave { background: #fef3c7; color: #92400e; }
+
+        .actions { display: flex; gap: 8px; margin-top: 20px; }
+
+        /* ── 工资卡 ── */
+        .card-section-title {
+            padding: 16px 24px 0; font-size: 16px; font-weight: 600;
+        }
+        .card-list { padding: 12px 24px 16px; }
+        .card-item {
+            border: 1px solid var(--border); border-radius: 8px;
+            padding: 14px; margin-bottom: 10px; background: var(--bg);
+        }
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .card-bank { font-weight: 600; font-size: 15px; }
+        .card-num { font-family: monospace; font-size: 18px; letter-spacing: 1px; margin: 4px 0; }
+        .card-meta { font-size: 13px; color: var(--text-secondary); }
+        .empty-cards { padding: 24px; text-align: center; color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-inner">
+            <h1>👤 员工档案</h1>
+            <a href="/" class="btn btn-outline">← 返回列表</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="profile-card">
+            <div class="profile-header">
+                <h2>{{ employee.name }}</h2>
+                <div class="meta">工号 {{ employee.employee_id }} · {{ employee.employment_type }}</div>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="label">性别</div>
+                    <div class="value">{{ employee.gender }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">出生日期</div>
+                    <div class="value">{{ employee.birth_date }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">身份证号</div>
+                    <div class="value">{{ employee.id_card or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">手机号</div>
+                    <div class="value">{{ employee.phone }}</div>
+                </div>
+                <div class="info-item full">
+                    <div class="label">邮箱</div>
+                    <div class="value">{{ employee.email or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">入职日期</div>
+                    <div class="value">{{ employee.hire_date }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">用工形式</div>
+                    <div class="value">{{ employee.employment_type }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">在职状态</div>
+                    <div class="value">
+                        {% if employee.status == "在职" %}
+                            <span class="badge badge-active">在职</span>
+                        {% elif employee.status == "离职" %}
+                            <span class="badge badge-inactive">离职</span>
+                        {% elif employee.status == "退休" %}
+                            <span class="badge badge-retired">退休</span>
+                        {% else %}
+                            <span class="badge badge-leave">{{ employee.status }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="label">离职日期</div>
+                    <div class="value">{{ employee.resign_date or '—' }}</div>
+                </div>
+                {% if employee.resign_reason %}
+                <div class="info-item full">
+                    <div class="label">离职原因</div>
+                    <div class="value">{{ employee.resign_reason }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 政治面貌 -->
+        {% if employee.political_status %}
+        <div class="profile-card">
+            <div class="info-grid" style="grid-template-columns:1fr 1fr;">
+                <div class="info-item">
+                    <div class="label">政治面貌</div>
+                    <div class="value">{{ employee.political_status }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">入党/团日期</div>
+                    <div class="value">{{ employee.party_date or '—' }}</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 组织归属 -->
+        <div class="profile-card">
+            <div class="info-grid" style="grid-template-columns:1fr 1fr;">
+                <div class="info-item">
+                    <div class="label">行政部门</div>
+                    <div class="value">{{ employee.admin_dept or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">行政职务</div>
+                    <div class="value">{{ employee.admin_position or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">行政级别</div>
+                    <div class="value">{{ employee.admin_level or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">技术部门</div>
+                    <div class="value">{{ employee.tech_dept or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">技术职务</div>
+                    <div class="value">{{ employee.tech_position or '—' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 学历资质 -->
+        <div class="profile-card">
+            <div class="info-grid" style="grid-template-columns:1fr 1fr;">
+                <div class="info-item">
+                    <div class="label">最高学历</div>
+                    <div class="value">{{ employee.education or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">毕业院校</div>
+                    <div class="value">{{ employee.school or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">专业</div>
+                    <div class="value">{{ employee.major or '—' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-section">
+            <h3>职称与执业资格</h3>
+            <div class="info-grid">
+                <div class="info-item" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div>
+                        <div class="label">职称</div>
+                        <div class="value">{{ employee.qualification or '—' }}</div>
+                        <div class="label" style="margin-top:4px;">取得时间</div>
+                        <div class="value">{{ employee.title_date or '—' }}</div>
+                    </div>
+                    <div>
+                        <div class="label">执业资格</div>
+                        <div class="value">{{ employee.professional_qualification or '—' }}</div>
+                        <div class="label" style="margin-top:4px;">取得时间</div>
+                        <div class="value">{{ employee.qualification_date or '—' }}</div>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="label">执业证书编号</div>
+                    <div class="value">{{ employee.practice_cert_no or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">注册证书编号</div>
+                    <div class="value">{{ employee.register_cert_no or '—' }}</div>
+                </div>
+                <div class="info-item full">
+                    <div class="label">执业范围</div>
+                    <div class="value">{{ employee.practice_scope or '—' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 紧急联系 -->
+        <div class="profile-card">
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="label">紧急联系人</div>
+                    <div class="value">{{ employee.emergency_contact or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">联系电话</div>
+                    <div class="value">{{ employee.emergency_phone or '—' }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 👇 工资卡信息 -->
+        <div class="profile-card">
+            <div class="card-section-title">💳 工资卡</div>
+            <div id="salaryCardList">
+                {% if employee.card_number %}
+                <div class="card-list">
+                    <div class="card-item">
+                        <div class="card-top">
+                            <span class="card-bank">{{ employee.bank_name }}</span>
+                            {% if employee.card_number %}
+                            <span class="badge badge-active">已登记</span>
+                            {% endif %}
+                        </div>
+                        <div class="card-num">**** **** **** {{ employee.card_number[-4:] }}</div>
+                        <div class="card-meta">{{ employee.cardholder or '' }}</div>
+                        {% if employee.branch_name %}<div class="card-meta">{{ employee.branch_name }}</div>{% endif %}
+                        {% if employee.card_effective_date %}<div class="card-meta">生效：{{ employee.card_effective_date }}</div>{% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="empty-cards">暂未登记工资卡</div>
+                {% endif %}
+            </div>
+        </div>
+        <!-- 👆 工资卡结束 -->
+
+        <!-- 📄 合同信息区块 -->
+        <div class="profile-card">
+            <div class="info-grid">
+                <div class="info-item full" style="border-bottom:1px solid var(--border);">
+                    <div class="label">当前合同</div>
+                    <div class="value" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <strong>{{ employee.contract_type or '未签订' }}</strong>
+                        {% if employee.contract_type %}
+                        <a href="/contracts/add/{{ employee.employee_id }}" class="btn btn-outline" style="padding:2px 10px;font-size:12px;">续签</a>
+                        {% else %}
+                        <a href="/contracts/add/{{ employee.employee_id }}" class="btn btn-primary" style="padding:2px 10px;font-size:12px;">签订</a>
+                        {% endif %}
+                        <a href="/contracts?q={{ employee.employee_id }}" class="btn btn-outline" style="padding:2px 10px;font-size:12px;">查看合同列表</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if employee.remarks %}
+        <div class="profile-card">
+            <div class="info-grid">
+                <div class="info-item full">
+                    <div class="label">备注</div>
+                    <div class="value" style="white-space:pre-wrap;">{{ employee.remarks }}</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="actions">
+            <a href="/edit/{{ employee.employee_id }}" class="btn btn-primary">✏️ 编辑档案</a>
+            <a href="/" class="btn btn-outline">← 返回列表</a>
+        </div>
+
+        <p style="font-size:12px; color:var(--text-secondary); margin-top:12px;">
+            创建时间：{{ employee.created_at }} · 最后更新：{{ employee.updated_at }}
+        </p>
+    </div>
+</body>
+</html>

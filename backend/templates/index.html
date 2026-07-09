@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRMS — 人事管理系统</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+        /* 头部 */
+        .header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 0;
+            margin-bottom: 24px;
+        }
+        .header-inner {
+            max-width: 1200px; margin: 0 auto; padding: 0 20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 {
+            font-size: 20px; font-weight: 600;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .header h1 small {
+            font-size: 13px; font-weight: 400; color: var(--text-secondary);
+            margin-left: 8px;
+        }
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 6px; font-size: 14px;
+            font-weight: 500; cursor: pointer; border: 1px solid transparent;
+            text-decoration: none; transition: all 0.15s;
+        }
+        .btn-primary {
+            background: var(--primary); color: #fff; border-color: var(--primary);
+        }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline {
+            background: transparent; color: var(--text); border-color: var(--border);
+        }
+        .btn-outline:hover { background: var(--bg); border-color: var(--text-secondary); }
+        .btn-sm { padding: 4px 10px; font-size: 13px; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-warning { background: var(--warning); color: #fff; }
+
+        /* 统计卡片 */
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 8px; padding: 16px; text-align: center;
+        }
+        .stat-card .num { font-size: 28px; font-weight: 700; color: var(--primary); }
+        .stat-card .label { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+        /* 搜索 */
+        .search-bar {
+            display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .search-bar input, .search-bar select {
+            padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px;
+            font-size: 14px; background: var(--card);
+        }
+        .search-bar input { flex: 1; min-width: 200px; }
+
+        /* 表格 */
+        .table-wrap {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 8px; overflow: hidden;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 14px; text-align: left; font-size: 14px; }
+        th {
+            background: var(--bg); font-weight: 600; color: var(--text-secondary);
+            font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+        td { border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: #f1f5f9; }
+
+        .badge {
+            display: inline-block; padding: 2px 8px; border-radius: 12px;
+            font-size: 12px; font-weight: 500;
+        }
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-inactive { background: #fef2f2; color: #991b1b; }
+        .badge-retired { background: #f3f4f6; color: #6b7280; }
+        .badge-leave { background: #fef3c7; color: #92400e; }
+
+        .actions { display: flex; gap: 6px; }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 20px; right: 20px;
+            padding: 12px 20px; border-radius: 8px; color: #fff;
+            font-size: 14px; z-index: 9999; opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            transform: translateY(-10px);
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast-success { background: var(--success); }
+        .toast-error { background: var(--danger); }
+
+        /* 导出弹窗 */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+            z-index: 10000; display: none; align-items: center; justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: var(--card); border-radius: 10px;
+            max-width: 600px; width: 90%; max-height: 80vh;
+            padding: 24px; overflow-y: auto;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+        }
+        .modal h2 { font-size: 18px; margin-bottom: 16px; }
+        .field-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px; margin-bottom: 20px;
+        }
+        .field-grid label {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 14px; cursor: pointer; padding: 4px 6px;
+            border-radius: 4px; transition: background 0.1s;
+        }
+        .field-grid label:hover { background: var(--bg); }
+        .field-grid input[type="checkbox"] { margin: 0; }
+        .modal-footer {
+            display: flex; gap: 12px; justify-content: flex-end;
+            border-top: 1px solid var(--border); padding-top: 16px;
+        }
+        .select-all-bar {
+            display: flex; gap: 12px; margin-bottom: 12px;
+            font-size: 13px;
+        }
+        .select-all-bar a { cursor: pointer; color: var(--primary); }
+        .select-all-bar a:hover { text-decoration: underline; }
+
+        /* 空状态 */
+        .empty { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
+        .empty p { font-size: 16px; margin-bottom: 16px; }
+        .empty .icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-inner">
+            <h1>
+                📋 人事管理系统
+                <small>HRMS v1.0</small>
+            </h1>
+            <div style="display:flex;align-items:center;gap:12px;">
+                <span style="font-size:13px;color:var(--text-secondary);">
+                    👤 {{ current_user.display_name }}
+                    <span style="
+                        display:inline-block; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:500; margin-left:4px;
+                        {% if current_user.role == 'admin' %}background:#fef2f2;color:#991b1b;
+                        {% elif current_user.role == 'editor' %}background:#fef3c7;color:#92400e;
+                        {% else %}background:#f3f4f6;color:#6b7280;{% endif %}
+                    ">{{ current_user.role }}</span>
+                </span>
+                {% if current_user.role in ('admin', 'editor') %}
+                <a href="#" class="btn btn-outline btn-sm" style="font-size:13px;" onclick="showExportModal();return false;">📥 导出 Excel</a>
+                {% endif %}
+                {% if current_user.role in ('admin', 'editor') %}
+                <a href="/add" class="btn btn-primary">＋ 新增员工</a>
+                {% endif %}
+                {% if current_user.role == 'admin' %}
+                <a href="/admin/users" class="btn btn-outline btn-sm">👥 用户管理</a>
+                {% endif %}
+                <a href="/contracts" class="btn btn-outline btn-sm">📄 合同管理</a>
+                <a href="/account" class="btn btn-outline btn-sm">🔑 账户</a>
+                <a href="/logout" class="btn btn-outline" style="font-size:13px;">退出</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 统计 -->
+        {% set active = employees|selectattr("status", "equalto", "在职")|list|length %}
+        <div class="stats">
+            <div class="stat-card">
+                <div class="num">{{ total_all }}</div>
+                <div class="label">员工总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="num">{{ active }}</div>
+                <div class="label">在职人数</div>
+            </div>
+            <div class="stat-card">
+                <div class="num">{{ total_all - active - total_inactive }}</div>
+                <div class="label">其他</div>
+            </div>
+            {% if current_user.role in ('admin', 'editor') %}
+            <div class="stat-card" style="cursor:pointer;" onclick="location.href='/archived'">
+                <div class="num" style="color:var(--text-secondary);">{{ total_inactive }}</div>
+                <div class="label" style="color:var(--primary);text-decoration:underline;">离职人员 →</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 搜索 -->
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="搜索姓名、工号、部门、手机号…" oninput="filterTable()">
+        </div>
+
+        <!-- 员工列表 -->
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>工号</th>
+                        <th>姓名</th>
+                        <th>行政部门</th>
+                        <th>技术部门</th>
+                        <th>手机号</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="employeeTable">
+                    {% for emp in employees %}
+                    <tr>
+                        <td><strong>{{ emp.employee_id }}</strong></td>
+                        <td><a href="/view/{{ emp.employee_id }}" style="color:var(--primary);text-decoration:none;">{{ emp.name }}</a></td>
+                        <td>{{ emp.admin_dept or '—' }}</td>
+                        <td>{{ emp.tech_dept or '—' }}</td>
+                        <td>{{ emp.phone }}</td>
+                        <td>
+                            {% if emp.status == "在职" %}
+                                <span class="badge badge-active">在职</span>
+                            {% elif emp.status == "离职" %}
+                                <span class="badge badge-inactive">离职</span>
+                            {% elif emp.status == "退休" %}
+                                <span class="badge badge-retired">退休</span>
+                            {% else %}
+                                <span class="badge badge-leave">{{ emp.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <a href="/view/{{ emp.employee_id }}" class="btn btn-outline btn-sm">查看</a>
+                                {% if current_user.role in ('admin', 'editor') %}
+                                <a href="/edit/{{ emp.employee_id }}" class="btn btn-outline btn-sm">编辑</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty">
+                                <div class="icon">👥</div>
+                                <p>还没有员工记录</p>
+                                {% if current_user.role in ('admin', 'editor') %}
+                                <a href="/add" class="btn btn-primary">添加第一位员工</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function filterTable() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#employeeTable tr');
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(q) ? '' : 'none';
+            });
+        }
+    </script>
+
+    <!-- 导出字段选择弹窗 -->
+    <div class="modal-overlay" id="exportModal">
+        <div class="modal">
+            <h2>📥 选择导出字段</h2>
+            <div class="select-all-bar">
+                <a onclick="toggleAll(true)">全选</a>
+                <a onclick="toggleAll(false)">取消全选</a>
+            </div>
+            <div class="field-grid" id="exportFields">
+                <!-- 由JS动态渲染 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeExportModal()">取消</button>
+                <button class="btn btn-primary" onclick="doExport()">导出</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const FIELD_LABELS = {
+            "employee_id": "工号", "name": "姓名", "gender": "性别",
+            "birth_date": "出生日期", "id_card": "身份证号",
+            "phone": "手机", "email": "邮箱",
+            "admin_dept": "行政部门（多选）", "admin_position": "行政职务（多选）",
+            "admin_level": "行政级别（多选）", "tech_dept": "技术部门（多选）",
+            "tech_position": "技术职务（多选）",
+            "hire_date": "入职日期", "employment_type": "用工形式",
+            "political_status": "政治面貌", "party_date": "入党/团日期",
+            "education": "学历", "school": "毕业院校", "major": "专业",
+            "qualification": "职称",
+            "professional_qualification": "执业资格",
+            "qualification_date": "执业资格取得时间",
+            "title_date": "职称取得时间",
+            "practice_cert_no": "执业证书编号", "register_cert_no": "注册证书编号", "practice_scope": "执业范围",
+            "emergency_contact": "紧急联系人", "emergency_phone": "紧急联系电话",
+            "status": "在职状态", "resign_date": "离职日期", "resign_reason": "离职原因",
+            "remarks": "备注",
+            "bank_name": "开户行", "branch_name": "支行",
+            "card_number": "银行卡号", "cardholder": "持卡人", "card_effective_date": "工资卡生效日期",
+        };
+        const ALL_FIELDS = Object.keys(FIELD_LABELS);
+
+        function showExportModal() {
+            const grid = document.getElementById('exportFields');
+            grid.innerHTML = ALL_FIELDS.map(f =>
+                `<label><input type="checkbox" value="${f}" checked> ${FIELD_LABELS[f]}</label>`
+            ).join('');
+            document.getElementById('exportModal').classList.add('show');
+        }
+
+        function closeExportModal() {
+            document.getElementById('exportModal').classList.remove('show');
+        }
+
+        function toggleAll(checked) {
+            document.querySelectorAll('#exportFields input[type="checkbox"]').forEach(cb => cb.checked = checked);
+        }
+
+        function doExport() {
+            const checked = [...document.querySelectorAll('#exportFields input[type="checkbox"]:checked')];
+            if (checked.length === 0) { alert('请至少选择一个字段'); return; }
+            const fields = checked.map(cb => cb.value).join(',');
+            const url = `/api/employees/export?fields=${encodeURIComponent(fields)}`;
+            closeExportModal();
+            window.open(url, '_blank');
+        }
+    </script>
+</body>
+</html>

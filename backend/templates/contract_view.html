@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRMS — 合同详情</title>
+    <style>
+        :root { --primary: #2563eb; --primary-hover: #1d4ed8; --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --text: #1e293b; --text-secondary: #64748b; --success: #22c55e; --danger: #ef4444; --warning: #f59e0b; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+
+        .header { background: var(--card); border-bottom: 1px solid var(--border); padding: 16px 0; margin-bottom: 24px; }
+        .header-inner { max-width: 900px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .nav-links a { font-size: 13px; color: var(--text-secondary); text-decoration: none; margin-left: 12px; }
+        .nav-links a:hover { color: var(--primary); }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-bottom: 20px; }
+        .section-title { font-size: 16px; font-weight: 600; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .info-item { display: flex; flex-direction: column; gap: 2px; }
+        .info-item.full { grid-column: 1 / -1; }
+        .info-item label { font-size: 12px; color: var(--text-secondary); font-weight: 500; }
+        .info-item .value { font-size: 14px; color: var(--text); }
+
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-expired { background: #fef2f2; color: #991b1b; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-default { background: #f3f4f6; color: #6b7280; }
+
+        .actions { display: flex; gap: 12px; margin-top: 20px; }
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid transparent; text-decoration: none; transition: all 0.15s; }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+        .btn-outline:hover { background: var(--bg); border-color: var(--text-secondary); }
+        .btn-success { background: var(--success); color: #fff; }
+
+        .contract-text { background: #f9fafb; border: 1px solid var(--border); border-radius: 6px; padding: 20px; font-family: "SimSun", "Noto Serif SC", serif; font-size: 14px; line-height: 2; white-space: pre-wrap; word-break: break-word; margin-top: 12px; max-height: 600px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-inner">
+            <h1>📄 合同详情</h1>
+            <div class="nav-links">
+                <a href="/contracts">← 返回列表</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 基本信息 -->
+        <div class="card">
+            <div class="section-title">📋 合同基本信息</div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>合同类型</label>
+                    <div class="value"><strong>{{ contract.contract_type }}</strong></div>
+                </div>
+                <div class="info-item">
+                    <label>状态</label>
+                    <div class="value">
+                        {% if contract.status == '生效' and contract.end_date and contract.end_date < now %}
+                            <span class="badge badge-expired">已到期</span>
+                        {% elif contract.status == '生效' and contract.end_date %}
+                            <span class="badge badge-active">{{ contract.status }}</span>
+                        {% else %}
+                            <span class="badge badge-default">{{ contract.status or '生效' }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-item">
+                    <label>员工工号</label>
+                    <div class="value">{{ contract.employee_id }}</div>
+                </div>
+                <div class="info-item">
+                    <label>员工姓名</label>
+                    <div class="value"><strong>{{ contract.emp_name or '—' }}</strong></div>
+                </div>
+                <div class="info-item">
+                    <label>身份证号</label>
+                    <div class="value">{{ contract.id_card or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <label>联系电话</label>
+                    <div class="value">{{ contract.phone or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <label>部门</label>
+                    <div class="value">{{ contract.emp_dept or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <label>岗位</label>
+                    <div class="value">{{ contract.position or contract.emp_position or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <label>合同开始日期</label>
+                    <div class="value">{{ contract.start_date }}</div>
+                </div>
+                <div class="info-item">
+                    <label>合同结束日期</label>
+                    <div class="value">{{ contract.end_date or '无固定期限' }}</div>
+                </div>
+                <div class="info-item">
+                    <label>试用期</label>
+                    <div class="value">
+                        {% if contract.probation_start %}
+                        {{ contract.probation_start }} ~ {{ contract.probation_end or '—' }}
+                        {% else %}
+                        无试用期
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-item">
+                    <label>工作小时/周</label>
+                    <div class="value">{{ contract.work_hours_weekly or '40' }} 小时</div>
+                </div>
+                <div class="info-item">
+                    <label>试用期工资</label>
+                    <div class="value">{{ contract.probation_salary or '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <label>正式工资</label>
+                    <div class="value">{{ contract.formal_salary or '—' }}</div>
+                </div>
+                <div class="info-item full">
+                    <label>备注</label>
+                    <div class="value">{{ contract.notes or '无' }}</div>
+                </div>
+                <div class="info-item">
+                    <label>创建时间</label>
+                    <div class="value">{{ contract.created_at }}</div>
+                </div>
+            </div>
+
+            <div class="actions">
+                <a href="/api/contracts/{{ contract.id }}/export" class="btn btn-success" target="_blank">📥 导出合同文本</a>
+                {% if current_user.role in ('admin', 'editor') %}
+                <a href="/contracts/{{ contract.id }}/edit" class="btn btn-primary">✏️ 编辑合同</a>
+                <button class="btn btn-outline" onclick="deleteAndBack()">🗑️ 删除</button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 完整合同文本 -->
+        <div class="card">
+            <div class="section-title">📃 合同书原文</div>
+            <div class="contract-text">{{ rendered_contract }}</div>
+        </div>
+    </div>
+
+    <script>
+        function deleteAndBack() {
+            if (!confirm('确定删除此合同？')) return;
+            fetch('/api/contracts/{{ contract.id }}', { method: 'DELETE' })
+                .then(r => r.json())
+                .then(d => { if (d.ok) window.location.href = '/contracts'; else alert('删除失败'); })
+                .catch(e => alert('请求失败: ' + e));
+        }
+    </script>
+</body>
+</html>

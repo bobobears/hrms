@@ -1,0 +1,14 @@
+[Unit]
+Description=HRMS — 人事管理系统
+After=network.target
+
+[Service]
+Type=simple
+User=bobobears
+WorkingDirectory=/home/bobobears/hrms
+ExecStart=/home/bobobears/hrms/venv/bin/uvicorn backend.main:app --host 0.0.0.0 --port 8000
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
