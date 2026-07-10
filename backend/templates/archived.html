@@ -129,6 +129,7 @@
                         <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ emp.resign_reason or '-' }}</td>
                         <td>
                             <a href="/view/{{ emp.employee_id }}" class="btn btn-outline btn-sm">查看</a>
+                            <button class="btn btn-outline btn-sm" style="color:#dc2626;border-color:#fecaca;" onclick="deleteEmp('{{ emp.employee_id }}','{{ emp.name }}')">删除</button>
                         </td>
                     </tr>
                     {% else %}
@@ -152,6 +153,22 @@
             document.querySelectorAll('#employeeTable tr').forEach(row => {
                 row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
             });
+        }
+
+        async function deleteEmp(employeeId, name) {
+            if (!confirm(`确认永久删除员工「${name}」(${employeeId})？此操作不可撤销。`)) return;
+            try {
+                const res = await fetch(`/api/employees/${employeeId}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`✅ 已删除 ${name}`);
+                    location.reload();
+                } else {
+                    alert('❌ ' + (data.detail || '删除失败'));
+                }
+            } catch (e) {
+                alert('❌ 网络错误');
+            }
         }
     </script>
 </body>

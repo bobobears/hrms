@@ -131,16 +131,12 @@
                     <div class="value">{{ employee.email or '—' }}</div>
                 </div>
                 <div class="info-item">
-                    <div class="label">入职日期</div>
-                    <div class="value">{{ employee.hire_date }}</div>
-                </div>
-                <div class="info-item">
                     <div class="label">用工形式</div>
                     <div class="value">{{ employee.employment_type }}</div>
                 </div>
-                <div class="info-item">
-                    <div class="label">在职状态</div>
-                    <div class="value">
+                <div class="info-item" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <div class="label" style="white-space:nowrap;">在职状态</div>
+                    <div class="value" style="display:flex;align-items:center;gap:8px;">
                         {% if employee.status == "在职" %}
                             <span class="badge badge-active">在职</span>
                         {% elif employee.status == "离职" %}
@@ -150,16 +146,19 @@
                         {% else %}
                             <span class="badge badge-leave">{{ employee.status }}</span>
                         {% endif %}
+                        <span style="font-size:13px;color:var(--text-secondary);">入职日期</span>
+                        <span style="font-size:13px;">{{ employee.hire_date or '—' }}</span>
                     </div>
                 </div>
-                <div class="info-item">
-                    <div class="label">离职日期</div>
-                    <div class="value">{{ employee.resign_date or '—' }}</div>
-                </div>
-                {% if employee.resign_reason %}
-                <div class="info-item full">
-                    <div class="label">离职原因</div>
-                    <div class="value">{{ employee.resign_reason }}</div>
+                {% if employee.status == "离职" %}
+                <div class="info-item" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                    <div class="label" style="white-space:nowrap;">离职信息</div>
+                    <div class="value" style="display:flex;align-items:center;gap:16px;">
+                        <span style="font-size:13px;color:var(--text-secondary);">离职日期</span>
+                        <span style="font-size:13px;">{{ employee.resign_date or '—' }}</span>
+                        <span style="font-size:13px;color:var(--text-secondary);">离职原因</span>
+                        <span style="font-size:13px;">{{ employee.resign_reason or '—' }}</span>
+                    </div>
                 </div>
                 {% endif %}
             </div>
@@ -242,13 +241,15 @@
                         <div class="value">{{ employee.qualification_date or '—' }}</div>
                     </div>
                 </div>
-                <div class="info-item">
-                    <div class="label">执业证书编号</div>
-                    <div class="value">{{ employee.practice_cert_no or '—' }}</div>
-                </div>
-                <div class="info-item">
-                    <div class="label">注册证书编号</div>
-                    <div class="value">{{ employee.register_cert_no or '—' }}</div>
+                <div class="info-item" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div class="info-item" style="margin:0;">
+                        <div class="label">执业证书编号</div>
+                        <div class="value">{{ employee.practice_cert_no or '—' }}</div>
+                    </div>
+                    <div class="info-item" style="margin:0;">
+                        <div class="label">注册证书编号</div>
+                        <div class="value">{{ employee.register_cert_no or '—' }}</div>
+                    </div>
                 </div>
                 <div class="info-item full">
                     <div class="label">执业范围</div>

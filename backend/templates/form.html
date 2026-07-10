@@ -144,10 +144,10 @@
         }
         .scope-tag .scope-tag-remove:hover { opacity: 1; }
 
-        /* 组织归属 — 行政/技术双轨多选 grid */
+        /* 组织归属 — 行政/技术双轨多选 — 参照执业范围打勾风格 */
         .org-checkbox-group {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            display: flex;
+            flex-wrap: wrap;
             gap: 8px;
             margin-top: 4px;
         }
@@ -240,12 +240,12 @@
                     <div class="org-sub-section">
                         <label class="sub-label">行政部门</label>
                         <div class="org-checkbox-group" data-target="admin_dept_input">
-                            <label class="checkbox-item org-cb" data-value="主任室"><input type="checkbox" value="主任室" style="display:none;"> 主任室</label>
-                            <label class="checkbox-item org-cb" data-value="财务"><input type="checkbox" value="财务" style="display:none;"> 财务</label>
-                            <label class="checkbox-item org-cb" data-value="人事"><input type="checkbox" value="人事" style="display:none;"> 人事</label>
-                            <label class="checkbox-item org-cb" data-value="办公室"><input type="checkbox" value="办公室" style="display:none;"> 办公室</label>
-                            <label class="checkbox-item org-cb" data-value="党支部"><input type="checkbox" value="党支部" style="display:none;"> 党支部</label>
-                            <label class="checkbox-item org-cb" data-value="工会"><input type="checkbox" value="工会" style="display:none;"> 工会</label>
+                            <label class="checkbox-item org-cb" data-value="主任室"><input type="checkbox" value="主任室"> 主任室</label>
+                            <label class="checkbox-item org-cb" data-value="财务"><input type="checkbox" value="财务"> 财务</label>
+                            <label class="checkbox-item org-cb" data-value="人事"><input type="checkbox" value="人事"> 人事</label>
+                            <label class="checkbox-item org-cb" data-value="办公室"><input type="checkbox" value="办公室"> 办公室</label>
+                            <label class="checkbox-item org-cb" data-value="党支部"><input type="checkbox" value="党支部"> 党支部</label>
+                            <label class="checkbox-item org-cb" data-value="工会"><input type="checkbox" value="工会"> 工会</label>
                         </div>
                         <input type="hidden" id="admin_dept_input" value="{{ employee.admin_dept if employee else '' }}">
                     </div>
@@ -253,14 +253,14 @@
                     <div class="org-sub-section">
                         <label class="sub-label">行政职务</label>
                         <div class="org-checkbox-group" data-target="admin_position_input">
-                            <label class="checkbox-item org-cb" data-value="主任"><input type="checkbox" value="主任" style="display:none;"> 主任</label>
-                            <label class="checkbox-item org-cb" data-value="支部书记"><input type="checkbox" value="支部书记" style="display:none;"> 支部书记</label>
-                            <label class="checkbox-item org-cb" data-value="副主任"><input type="checkbox" value="副主任" style="display:none;"> 副主任</label>
-                            <label class="checkbox-item org-cb" data-value="工会主席"><input type="checkbox" value="工会主席" style="display:none;"> 工会主席</label>
-                            <label class="checkbox-item org-cb" data-value="部门负责人"><input type="checkbox" value="部门负责人" style="display:none;"> 部门负责人</label>
-                            <label class="checkbox-item org-cb" data-value="支部组织委员"><input type="checkbox" value="支部组织委员" style="display:none;"> 支部组织委员</label>
-                            <label class="checkbox-item org-cb" data-value="支部宣传委员"><input type="checkbox" value="支部宣传委员" style="display:none;"> 支部宣传委员</label>
-                            <label class="checkbox-item org-cb" data-value="无"><input type="checkbox" value="无" style="display:none;"> 无</label>
+                            <label class="checkbox-item org-cb" data-value="主任"><input type="checkbox" value="主任"> 主任</label>
+                            <label class="checkbox-item org-cb" data-value="支部书记"><input type="checkbox" value="支部书记"> 支部书记</label>
+                            <label class="checkbox-item org-cb" data-value="副主任"><input type="checkbox" value="副主任"> 副主任</label>
+                            <label class="checkbox-item org-cb" data-value="工会主席"><input type="checkbox" value="工会主席"> 工会主席</label>
+                            <label class="checkbox-item org-cb" data-value="部门负责人"><input type="checkbox" value="部门负责人"> 部门负责人</label>
+                            <label class="checkbox-item org-cb" data-value="支部组织委员"><input type="checkbox" value="支部组织委员"> 支部组织委员</label>
+                            <label class="checkbox-item org-cb" data-value="支部宣传委员"><input type="checkbox" value="支部宣传委员"> 支部宣传委员</label>
+                            <label class="checkbox-item org-cb" data-value="无"><input type="checkbox" value="无"> 无</label>
                         </div>
                         <input type="hidden" id="admin_position_input" value="{{ employee.admin_position if employee else '' }}">
                     </div>
@@ -268,11 +268,11 @@
                     <div class="org-sub-section">
                         <label class="sub-label">行政级别</label>
                         <div class="org-checkbox-group" data-target="admin_level_input">
-                            <label class="checkbox-item org-cb" data-value="正职"><input type="checkbox" value="正职" style="display:none;"> 正职</label>
-                            <label class="checkbox-item org-cb" data-value="副职"><input type="checkbox" value="副职" style="display:none;"> 副职</label>
-                            <label class="checkbox-item org-cb" data-value="主管"><input type="checkbox" value="主管" style="display:none;"> 主管</label>
-                            <label class="checkbox-item org-cb" data-value="主办"><input type="checkbox" value="主办" style="display:none;"> 主办</label>
-                            <label class="checkbox-item org-cb" data-value="协办"><input type="checkbox" value="协办" style="display:none;"> 协办</label>
+                            <label class="checkbox-item org-cb" data-value="正职"><input type="checkbox" value="正职"> 正职</label>
+                            <label class="checkbox-item org-cb" data-value="副职"><input type="checkbox" value="副职"> 副职</label>
+                            <label class="checkbox-item org-cb" data-value="主管"><input type="checkbox" value="主管"> 主管</label>
+                            <label class="checkbox-item org-cb" data-value="主办"><input type="checkbox" value="主办"> 主办</label>
+                            <label class="checkbox-item org-cb" data-value="协办"><input type="checkbox" value="协办"> 协办</label>
                         </div>
                         <input type="hidden" id="admin_level_input" value="{{ employee.admin_level if employee else '' }}">
                     </div>
@@ -285,15 +285,15 @@
                     <div class="org-sub-section">
                         <label class="sub-label">技术部门</label>
                         <div class="org-checkbox-group" data-target="tech_dept_input">
-                            <label class="checkbox-item org-cb" data-value="门诊"><input type="checkbox" value="门诊" style="display:none;"> 门诊</label>
-                            <label class="checkbox-item org-cb" data-value="护士站"><input type="checkbox" value="护士站" style="display:none;"> 护士站</label>
-                            <label class="checkbox-item org-cb" data-value="药房"><input type="checkbox" value="药房" style="display:none;"> 药房</label>
-                            <label class="checkbox-item org-cb" data-value="影像室"><input type="checkbox" value="影像室" style="display:none;"> 影像室</label>
-                            <label class="checkbox-item org-cb" data-value="化验室"><input type="checkbox" value="化验室" style="display:none;"> 化验室</label>
-                            <label class="checkbox-item org-cb" data-value="公卫办"><input type="checkbox" value="公卫办" style="display:none;"> 公卫办</label>
-                            <label class="checkbox-item org-cb" data-value="保健科"><input type="checkbox" value="保健科" style="display:none;"> 保健科</label>
-                            <label class="checkbox-item org-cb" data-value="中医康复科"><input type="checkbox" value="中医康复科" style="display:none;"> 中医康复科</label>
-                            <label class="checkbox-item org-cb" data-value="口腔科"><input type="checkbox" value="口腔科" style="display:none;"> 口腔科</label>
+                            <label class="checkbox-item org-cb" data-value="门诊"><input type="checkbox" value="门诊"> 门诊</label>
+                            <label class="checkbox-item org-cb" data-value="护士站"><input type="checkbox" value="护士站"> 护士站</label>
+                            <label class="checkbox-item org-cb" data-value="药房"><input type="checkbox" value="药房"> 药房</label>
+                            <label class="checkbox-item org-cb" data-value="影像室"><input type="checkbox" value="影像室"> 影像室</label>
+                            <label class="checkbox-item org-cb" data-value="化验室"><input type="checkbox" value="化验室"> 化验室</label>
+                            <label class="checkbox-item org-cb" data-value="公卫办"><input type="checkbox" value="公卫办"> 公卫办</label>
+                            <label class="checkbox-item org-cb" data-value="保健科"><input type="checkbox" value="保健科"> 保健科</label>
+                            <label class="checkbox-item org-cb" data-value="中医康复科"><input type="checkbox" value="中医康复科"> 中医康复科</label>
+                            <label class="checkbox-item org-cb" data-value="口腔科"><input type="checkbox" value="口腔科"> 口腔科</label>
                         </div>
                         <input type="hidden" id="tech_dept_input" value="{{ employee.tech_dept if employee else '' }}">
                     </div>
@@ -301,13 +301,13 @@
                     <div class="org-sub-section">
                         <label class="sub-label">技术职务</label>
                         <div class="org-checkbox-group" data-target="tech_position_input">
-                            <label class="checkbox-item org-cb" data-value="医生"><input type="checkbox" value="医生" style="display:none;"> 医生</label>
-                            <label class="checkbox-item org-cb" data-value="实习医生"><input type="checkbox" value="实习医生" style="display:none;"> 实习医生</label>
-                            <label class="checkbox-item org-cb" data-value="护士"><input type="checkbox" value="护士" style="display:none;"> 护士</label>
-                            <label class="checkbox-item org-cb" data-value="实习护士"><input type="checkbox" value="实习护士" style="display:none;"> 实习护士</label>
-                            <label class="checkbox-item org-cb" data-value="药剂士"><input type="checkbox" value="药剂士" style="display:none;"> 药剂士</label>
-                            <label class="checkbox-item org-cb" data-value="实习药剂士"><input type="checkbox" value="实习药剂士" style="display:none;"> 实习药剂士</label>
-                            <label class="checkbox-item org-cb" data-value="化验员"><input type="checkbox" value="化验员" style="display:none;"> 化验员</label>
+                            <label class="checkbox-item org-cb" data-value="医生"><input type="checkbox" value="医生"> 医生</label>
+                            <label class="checkbox-item org-cb" data-value="实习医生"><input type="checkbox" value="实习医生"> 实习医生</label>
+                            <label class="checkbox-item org-cb" data-value="护士"><input type="checkbox" value="护士"> 护士</label>
+                            <label class="checkbox-item org-cb" data-value="实习护士"><input type="checkbox" value="实习护士"> 实习护士</label>
+                            <label class="checkbox-item org-cb" data-value="药剂士"><input type="checkbox" value="药剂士"> 药剂士</label>
+                            <label class="checkbox-item org-cb" data-value="实习药剂士"><input type="checkbox" value="实习药剂士"> 实习药剂士</label>
+                            <label class="checkbox-item org-cb" data-value="化验员"><input type="checkbox" value="化验员"> 化验员</label>
                         </div>
                         <input type="hidden" id="tech_position_input" value="{{ employee.tech_position if employee else '' }}">
                     </div>
@@ -385,10 +385,11 @@
                                 <label>职称</label>
                                 <select id="qualification">
                                     <option value="">请选择</option>
-                                    <option value="主任医师" {{ 'selected' if employee and employee.qualification == '主任医师' else '' }}>主任医师</option>
-                                    <option value="副主任医师" {{ 'selected' if employee and employee.qualification == '副主任医师' else '' }}>副主任医师</option>
-                                    <option value="主治医师" {{ 'selected' if employee and employee.qualification == '主治医师' else '' }}>主治医师</option>
-                                    <option value="住院医师" {{ 'selected' if employee and employee.qualification == '住院医师' else '' }}>住院医师</option>
+                                    <option value="初级" {{ 'selected' if employee and employee.qualification == '初级' else '' }}>初级</option>
+                                    <option value="中级" {{ 'selected' if employee and employee.qualification == '中级' else '' }}>中级</option>
+                                    <option value="副高" {{ 'selected' if employee and employee.qualification == '副高' else '' }}>副高</option>
+                                    <option value="高级" {{ 'selected' if employee and employee.qualification == '高级' else '' }}>高级</option>
+                                    <option value="无" {{ 'selected' if employee and employee.qualification == '无' else '' }}>无</option>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -404,9 +405,9 @@
                                 <label>执业资格</label>
                                 <select id="professional_qualification">
                                     <option value="">请选择</option>
-                                    <option value="执业助理医师" {{ 'selected' if employee and employee.professional_qualification == '执业助理医师' else '' }}>执业助理医师</option>
-                                    <option value="执业医师" {{ 'selected' if employee and employee.professional_qualification == '执业医师' else '' }}>执业医师</option>
-                                    <option value="实习医师" {{ 'selected' if employee and employee.professional_qualification == '实习医师' else '' }}>实习医师</option>
+                                    <option value="执业" {{ 'selected' if employee and employee.professional_qualification == '执业' else '' }}>执业</option>
+                                    <option value="助理" {{ 'selected' if employee and employee.professional_qualification == '助理' else '' }}>助理</option>
+                                    <option value="实习" {{ 'selected' if employee and employee.professional_qualification == '实习' else '' }}>实习</option>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -483,23 +484,50 @@
             <div class="form-section">
                 <h2>在职状态</h2>
                 <div class="form-grid">
-                    <div class="form-group">
-                        <label>状态</label>
-                        <select id="status">
+                    <div class="form-group full">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                        <label style="white-space:nowrap;">状态</label>
+                        <select id="status" style="width:auto;">
                             <option value="在职" {{ 'selected' if not employee or employee.status == '在职' else '' }}>在职</option>
                             <option value="离职" {{ 'selected' if employee and employee.status == '离职' else '' }}>离职</option>
                             <option value="退休" {{ 'selected' if employee and employee.status == '退休' else '' }}>退休</option>
                             <option value="停薪留职" {{ 'selected' if employee and employee.status == '停薪留职' else '' }}>停薪留职</option>
+                        </select>
+                        <div id="hire_date_inline" style="display:flex;align-items:center;gap:6px;">
+                            <label style="white-space:nowrap;font-size:13px;color:var(--text-secondary);">入职日期</label>
+                            <input type="date" id="hire_date"
+                               value="{{ employee.hire_date if employee else '' }}"
+                               style="padding:6px;border:1px solid var(--border);border-radius:6px;font-size:13px;">
+                        </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>用工形式</label>
+                        <select id="employment_type" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:var(--card);">
+                            <option value="">— 请选择 —</option>
+                            <option value="在编" {{ 'selected' if employee and employee.employment_type == '在编' else '' }}>在编</option>
+                            <option value="聘用" {{ 'selected' if employee and employee.employment_type == '聘用' else '' }}>聘用</option>
+                            <option value="合同制" {{ 'selected' if employee and employee.employment_type == '合同制' else '' }}>合同制</option>
+                            <option value="劳务派遣" {{ 'selected' if employee and employee.employment_type == '劳务派遣' else '' }}>劳务派遣</option>
+                            <option value="临时" {{ 'selected' if employee and employee.employment_type == '临时' else '' }}>临时</option>
+                        </select>
+                    </div>
+                    <div class="form-group full" id="resign_reason_group" style="display:none;">
+                        <label>离职原因</label>
+                        <select id="resign_reason" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:var(--card);">
+                            <option value="">— 请选择 —</option>
+                            <option value="辞退" {{ 'selected' if employee and employee.resign_reason == '辞退' else '' }}>辞退</option>
+                            <option value="辞职" {{ 'selected' if employee and employee.resign_reason == '辞职' else '' }}>辞职</option>
+                            <option value="开除" {{ 'selected' if employee and employee.resign_reason == '开除' else '' }}>开除</option>
+                            <option value="退休" {{ 'selected' if employee and employee.resign_reason == '退休' else '' }}>退休</option>
+                            <option value="病退" {{ 'selected' if employee and employee.resign_reason == '病退' else '' }}>病退</option>
+                            <option value="其他" {{ 'selected' if employee and employee.resign_reason == '其他' else '' }}>其他</option>
                         </select>
                     </div>
                     <div class="form-group" id="resign_date_group" style="display:none;">
                         <label>离职日期</label>
                         <input type="date" id="resign_date"
                                value="{{ employee.resign_date if employee else '' }}">
-                    </div>
-                    <div class="form-group full" id="resign_reason_group" style="display:none;">
-                        <label>离职原因</label>
-                        <textarea id="resign_reason">{{ employee.resign_reason if employee else '' }}</textarea>
                     </div>
                 </div>
             </div>
@@ -797,6 +825,8 @@
                 emergency_contact: document.getElementById('emergency_contact').value.trim() || null,
                 emergency_phone: document.getElementById('emergency_phone').value.trim() || null,
                 status: document.getElementById('status').value,
+                hire_date: document.getElementById('hire_date').value || null,
+                employment_type: document.getElementById('employment_type').value || null,
                 resign_date: document.getElementById('resign_date').value || null,
                 resign_reason: document.getElementById('resign_reason').value.trim() || null,
                 remarks: document.getElementById('remarks').value.trim() || null,
@@ -819,7 +849,22 @@
                     showToast(isEdit ? '✅ 员工信息已更新' : '✅ 员工添加成功', 'success');
                     setTimeout(() => { window.location.href = '/'; }, 800);
                 } else {
-                    showToast('❌ ' + (result.detail || '提交失败'), 'error');
+                    // 处理后端 validation error: detail 可能是数组
+                    let errMsg = '提交失败';
+                    if (typeof result.detail === 'string') {
+                        errMsg = result.detail;
+                    } else if (Array.isArray(result.detail)) {
+                        errMsg = result.detail.map(e => {
+                            // 从 loc 中提取字段名（跳过 body/query 前缀）
+                            let field = (e.loc || []).filter(x => x !== 'body' && x !== 'query').join('.');
+                            let typeLabel = '';
+                            if (e.type === 'missing') typeLabel = '缺少';
+                            else if (e.type === 'string_type' || e.type === 'type_error.str') typeLabel = '类型错误';
+                            else if (e.type?.startsWith('value_error')) typeLabel = '校验失败';
+                            return (field ? field + ':' : '') + (typeLabel || e.msg || '');
+                        }).join('; ');
+                    }
+                    showToast('❌ ' + errMsg, 'error');
                     submitBtn.disabled = false;
                     submitBtn.textContent = isEdit ? '保存修改' : '添加员工';
                 }

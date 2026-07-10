@@ -60,10 +60,10 @@ class EmployeeCreate(BaseModel):
     id_card: Optional[str] = None
     phone: str
     email: Optional[str] = None
-    department: str
-    position: str
-    hire_date: str
-    employment_type: str
+    department: Optional[str] = ""
+    position: Optional[str] = ""
+    hire_date: Optional[str] = ""
+    employment_type: Optional[str] = ""
     political_status: Optional[str] = None
     party_date: Optional[str] = None
     education: Optional[str] = None
@@ -298,7 +298,7 @@ async def index(request: Request):
     async with aiosqlite.connect(str(DB_PATH)) as db:
         db.row_factory = aiosqlite.Row
         cursor = await db.execute(
-            "SELECT id, employee_id, name, department, position, status, phone "
+            "SELECT id, employee_id, name, department, position, status, phone, hire_date, resign_date, admin_dept, tech_dept "
             "FROM employees WHERE status != '离职' ORDER BY updated_at DESC"
         )
         employees = await cursor.fetchall()
@@ -510,6 +510,22 @@ async def update_employee(request: Request, employee_id: str, data: EmployeeUpda
             f"UPDATE employees SET {set_clause} WHERE employee_id = ?",
             values,
         )
+        await db.commit()
+        if cursor.rowcount == 0:
+            raise HTTPException(404, "员工不存在")
+    return {"ok": True}
+
+
+@app.delete("/api/employees/{employee_id}")
+async def delete_employee(request: Request, employee_id: str):
+    user = await require_login(request)
+    if user is None:
+        raise HTTPException(401, "未登录")
+    if user["role"] not in ("admin", "editor"):
+        raise HTTPException(403, "权限不足")
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        cursor = await db.execute("DELETE FROM employees WHERE employee_id = ?", (employee_id,))
         await db.commit()
         if cursor.rowcount == 0:
             raise HTTPException(404, "员工不存在")
@@ -856,6 +872,10 @@ async def api_create_contract(request: Request, data: ContractCreate):
         cid = await db.execute("SELECT last_insert_rowid()")
         row = await cid.fetchone()
         contract_id = row[0]
+        # 同步更新员工表的合同类型
+        await db.execute("UPDATE employees SET contract_type = ? WHERE employee_id = ?",
+                         (data.contract_type, data.employee_id))
+        await db.commit()
     return {"ok": True, "id": contract_id}
 
 
@@ -952,6 +972,14 @@ async def api_update_contract(request: Request, contract_id: int, data: Contract
     async with aiosqlite.connect(str(DB_PATH)) as db:
         await db.execute(f"UPDATE contracts SET {set_clause} WHERE id=?", values)
         await db.commit()
+        # 如果更新了合同类型，同步到员工表
+        if "contract_type" in updates:
+            cur = await db.execute("SELECT employee_id FROM contracts WHERE id=?", (contract_id,))
+            row = await cur.fetchone()
+            if row:
+                await db.execute("UPDATE employees SET contract_type = ? WHERE employee_id = ?",
+                                 (updates["contract_type"], row["employee_id"]))
+                await db.commit()
     return {"ok": True}
 
 

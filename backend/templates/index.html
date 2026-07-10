@@ -251,8 +251,10 @@
                         <td>
                             {% if emp.status == "在职" %}
                                 <span class="badge badge-active">在职</span>
+                                <span style="margin-left:6px;font-size:12px;color:var(--text-secondary);">({{ emp.hire_date or '—' }})</span>
                             {% elif emp.status == "离职" %}
                                 <span class="badge badge-inactive">离职</span>
+                                <span style="margin-left:6px;font-size:12px;color:var(--text-secondary);">({{ emp.resign_date or '—' }})</span>
                             {% elif emp.status == "退休" %}
                                 <span class="badge badge-retired">退休</span>
                             {% else %}
