@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工资表 — HRMS</title>
+    <style>
+        :root {
+            --primary: #2563eb; --primary-hover: #1d4ed8;
+            --bg: #f8fafc; --card: #ffffff;
+            --border: #e2e8f0; --text: #1e293b;
+            --text-secondary: #64748b;
+            --success: #22c55e; --danger: #ef4444; --warning: #f59e0b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+            background: var(--bg); color: var(--text); line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header {
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 16px 0; margin-bottom: 24px;
+        }
+        .header-inner {
+            max-width: 1200px; margin: 0 auto; padding: 0 20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .header h1 small { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+        .header-nav { display: flex; align-items: center; gap: 20px; }
+        .header-nav a { text-decoration: none; color: var(--text-secondary); font-size: 14px; font-weight: 500; }
+        .header-nav a:hover { color: var(--text); }
+        .header-nav a.active { color: var(--primary); }
+        .header-nav .username { font-size: 13px; color: var(--text-secondary); }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 6px; font-size: 14px;
+            font-weight: 500; border: 1px solid var(--border);
+            cursor: pointer; background: var(--card); color: var(--text);
+            transition: .15s; text-decoration: none;
+        }
+        .btn:hover { background: #f1f5f9; }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: #16a34a; color: #fff; border-color: #16a34a; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn-ghost { border-color: transparent; background: transparent; color: var(--text-secondary); }
+        .btn-ghost:hover { background: #f1f5f9; }
+
+        .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .mb-16 { margin-bottom: 16px; }
+        .flex { display: flex; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .gap-8 { gap: 8px; }
+        .gap-12 { gap: 12px; }
+
+        .badge { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .badge-draft { background: #fef3c7; color: #92400e; }
+        .badge-confirmed { background: #dbeafe; color: #1e40af; }
+        .badge-paid { background: #dcfce7; color: #166534; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        thead { background: #f8fafc; }
+        th { text-align: left; padding: 10px 12px; font-weight: 600; color: var(--text-secondary); border: 1px solid var(--border); font-size: 12px; }
+        td { padding: 10px 12px; border: 1px solid #f1f5f9; }
+        tr:hover td { background: #f8fafc; }
+        .amount { text-align: right; font-variant-numeric: tabular-nums; }
+        .text-muted { color: var(--text-secondary); font-size: 12px; }
+
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 14px; z-index: 200; display: none; animation: slideIn .3s ease; }
+        .toast-success { background: #16a34a; }
+        .toast-error { background: #dc2626; }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .month-picker { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .month-picker select { padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-inner">
+        <h1>🏥 HRMS <small>人事管理系统</small></h1>
+        <div class="header-nav">
+            <a href="/">员工管理</a>
+            <a href="/contracts">合同管理</a>
+            <a href="/salary/standards">薪资标准</a>
+            <a href="/salary" class="active">工资表</a>
+            <span class="username">{{ current_user.name }}</span>
+            <a href="/logout" style="font-size:13px;color:var(--danger)">退出</a>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="flex-between mb-16">
+        <h2 style="font-size:18px">工资表管理</h2>
+        <div class="flex gap-8">
+            <select id="newYear" style="padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#fff">
+                {% for y in range(current_year - 1, current_year + 2) %}
+                <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}年</option>
+                {% endfor %}
+            </select>
+            <select id="newMonth" style="padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:#fff">
+                {% for m in range(1, 13) %}
+                <option value="{{ m }}" {% if m == current_month %}selected{% endif %}>{{ m }}月</option>
+                {% endfor %}
+            </select>
+            <button class="btn btn-primary" onclick="createSheet()">+ 新建工资表</button>
+        </div>
+    </div>
+
+    <div class="card">
+        {% if sheets %}
+        <table>
+            <thead>
+                <tr>
+                    <th>月份</th>
+                    <th>状态</th>
+                    <th class="amount">人数</th>
+                    <th class="amount">应发合计</th>
+                    <th class="amount">扣款合计</th>
+                    <th class="amount">实发合计</th>
+                    <th>最后更新</th>
+                    <th style="width:160px">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in sheets %}
+                <tr>
+                    <td><strong>{{ s.year }}年{{ s.month }}月</strong></td>
+                    <td>
+                        <span class="badge badge-{{ s.status }}">
+                            {% if s.status == 'draft' %}草稿
+                            {% elif s.status == 'confirmed' %}已确认
+                            {% elif s.status == 'paid' %}已发放
+                            {% else %}{{ s.status }}{% endif %}
+                        </span>
+                    </td>
+                    <td class="amount">{{ s.employee_count or 0 }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.total_gross or 0) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.total_deduct or 0) }}</td>
+                    <td class="amount"><strong>{{ '%.2f'|format(s.total_net or 0) }}</strong></td>
+                    <td class="text-muted">{{ s.updated_at or s.created_at }}</td>
+                    <td>
+                        <a class="btn btn-sm" href="/salary/{{ s.id }}">编辑</a>
+                        {% if current_user.role == 'admin' and s.status == 'paid' %}
+                        <span class="text-muted">已发放</span>
+                        {% endif %}
+                        {% if s.status == 'draft' and current_user.role in ('admin','editor') %}
+                        <a class="btn btn-sm btn-danger" onclick="deleteSheet({{ s.id }})" style="cursor:pointer">删除</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted" style="text-align:center;padding:40px">暂无工资表，选择年份月份后点击"新建工资表"</p>
+        {% endif %}
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast toast-' + type;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+
+async function createSheet() {
+    const year = document.getElementById('newYear').value;
+    const month = document.getElementById('newMonth').value;
+    if (!confirm(`确认创建 ${year}年${month}月 工资表？`)) return;
+    try {
+        const res = await fetch('/api/salary/sheets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ year, month }),
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || '创建失败');
+        }
+        const data = await res.json();
+        showToast('创建成功');
+        location.href = `/salary/${data.id}`;
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function deleteSheet(id) {
+    if (!confirm('确认删除此工资表？删除后不可恢复。')) return;
+    try {
+        const res = await fetch(`/api/salary/sheets/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || '删除失败');
+        }
+        showToast('删除成功');
+        location.reload();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+</script>
+</body>
+</html>

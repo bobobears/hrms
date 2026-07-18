@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>薪资标准 — HRMS</title>
+    <style>
+        :root {
+            --primary: #2563eb; --primary-hover: #1d4ed8;
+            --bg: #f8fafc; --card: #ffffff;
+            --border: #e2e8f0; --text: #1e293b;
+            --text-secondary: #64748b;
+            --success: #22c55e; --danger: #ef4444; --warning: #f59e0b;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+            background: var(--bg); color: var(--text); line-height: 1.6;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header {
+            background: var(--card); border-bottom: 1px solid var(--border);
+            padding: 16px 0; margin-bottom: 24px;
+        }
+        .header-inner {
+            max-width: 1400px; margin: 0 auto; padding: 0 20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .header h1 small { font-size: 13px; font-weight: 400; color: var(--text-secondary); }
+        .header-nav { display: flex; align-items: center; gap: 20px; }
+        .header-nav a { text-decoration: none; color: var(--text-secondary); font-size: 14px; font-weight: 500; }
+        .header-nav a:hover { color: var(--text); }
+        .header-nav a.active { color: var(--primary); }
+        .header-nav .username { font-size: 13px; color: var(--text-secondary); }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 8px 16px; border-radius: 6px; font-size: 14px;
+            font-weight: 500; border: 1px solid var(--border);
+            cursor: pointer; background: var(--card); color: var(--text);
+            transition: .15s; text-decoration: none;
+        }
+        .btn:hover { background: #f1f5f9; }
+        .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: #16a34a; color: #fff; border-color: #16a34a; }
+        .btn-success:hover { background: #15803d; }
+
+        .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+        .mb-16 { margin-bottom: 16px; }
+        .flex { display: flex; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .gap-8 { gap: 8px; }
+        .gap-12 { gap: 12px; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead { background: #f8fafc; }
+        th { text-align: center; padding: 10px 8px; font-weight: 600; color: var(--text-secondary); border: 1px solid var(--border); font-size: 12px; }
+        td { padding: 8px; border: 1px solid #f1f5f9; text-align: center; }
+        tr:hover td { background: #f8fafc; }
+        .amount { text-align: right; font-variant-numeric: tabular-nums; padding-right: 12px; }
+
+        .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .badge-active { background: #dcfce7; color: #166534; }
+        .badge-inactive { background: #fef2f2; color: #991b1b; }
+
+        /* 模态框 */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: #fff; border-radius: 12px; padding: 24px; max-width: 520px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+        .modal h2 { font-size: 18px; margin-bottom: 16px; }
+        .form-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+        .form-row label { width: 100px; font-size: 13px; color: var(--text-secondary); text-align: right; flex-shrink: 0; }
+        .form-row input, .form-row select { flex: 1; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; }
+        .form-row input:focus, .form-row select:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+        .form-row input[type="number"] { text-align: right; }
+        .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+
+        .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 14px; z-index: 200; display: none; animation: slideIn .3s ease; }
+        .toast-success { background: #16a34a; }
+        .toast-error { background: #dc2626; }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .text-muted { color: var(--text-secondary); font-size: 12px; }
+        .col-emp { text-align: left; min-width: 100px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-inner">
+        <h1>🏥 HRMS <small>人事管理系统</small></h1>
+        <div class="header-nav">
+            <a href="/">员工管理</a>
+            <a href="/contracts">合同管理</a>
+            <a href="/salary/standards" class="active">薪资标准</a>
+            <a href="/salary">工资表</a>
+            <span class="username">{{ current_user.name }}</span>
+            <a href="/logout" style="font-size:13px;color:var(--danger)">退出</a>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="flex-between mb-16">
+        <h2 style="font-size:18px">薪资标准管理</h2>
+        <button class="btn btn-primary" onclick="openAddModal()">+ 新增标准</button>
+    </div>
+
+    <div class="card">
+        {% if standards %}
+        <table>
+            <thead>
+                <tr>
+                    <th style="text-align:left">员工</th>
+                    <th>部门</th>
+                    <th class="amount">基本工资</th>
+                    <th class="amount">社保基数</th>
+                    <th class="amount">社保比例</th>
+                    <th class="amount">公积金基数</th>
+                    <th class="amount">公积金比例</th>
+                    <th class="amount" style="min-width:70px">行政补助</th>
+                    <th class="amount" style="min-width:70px">岗位补助</th>
+                    <th class="amount" style="min-width:70px">技能补助</th>
+                    <th class="amount" style="min-width:70px">工龄补助</th>
+                    <th class="amount" style="min-width:70px">特别补助</th>
+                    <th class="amount" style="min-width:70px">其他补助</th>
+                    <th style="width:80px">操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in standards %}
+                <tr>
+                    <td class="col-emp">{{ s.emp_name }}</td>
+                    <td>{{ s.emp_dept or '-' }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.base_salary) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.social_base) }}</td>
+                    <td class="amount">{{ '%.1f%%'|format(s.social_rate * 100) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.housing_fund_base) }}</td>
+                    <td class="amount">{{ '%.1f%%'|format(s.housing_fund_rate * 100) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.allow_admin) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.allow_position) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.allow_skill) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.allow_seniority) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.allow_special) }}</td>
+                    <td class="amount">{{ '%.2f'|format(s.allow_other) }}</td>
+                    <td>
+                        <button class="btn btn-sm" onclick="openEditModal({{ s.id }})">编辑</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteStandard({{ s.id }})">删除</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted" style="text-align:center;padding:40px">暂无薪资标准，请点击"新增标准"添加</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 新增/编辑模态框 -->
+<div id="standardModal" class="modal-overlay">
+    <div class="modal">
+        <h2 id="modalTitle">新增薪资标准</h2>
+        <form id="standardForm" onsubmit="return false;">
+            <input type="hidden" id="standardId" value="">
+            <div class="form-row">
+                <label>员工</label>
+                <select id="employeeId" required>
+                    <option value="">请选择员工</option>
+                    {% for emp in all_employees %}
+                    <option value="{{ emp.employee_id }}">{{ emp.name }} ({{ emp.department or '未分配' }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <label>基本工资</label>
+                <input type="number" id="baseSalary" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>社保基数</label>
+                <input type="number" id="socialBase" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>社保比例</label>
+                <input type="number" id="socialRate" step="0.01" min="0" max="1" value="0.08">
+            </div>
+            <div class="form-row">
+                <label>公积金基数</label>
+                <input type="number" id="fundBase" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>公积金比例</label>
+                <input type="number" id="fundRate" step="0.01" min="0" max="1" value="0.05">
+            </div>
+            <div style="margin:12px 0 8px;font-size:13px;font-weight:600;color:var(--text-secondary)">补助标准</div>
+            <div class="form-row">
+                <label>行政补助</label>
+                <input type="number" id="allowAdmin" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>岗位补助</label>
+                <input type="number" id="allowPosition" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>技能补助</label>
+                <input type="number" id="allowSkill" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>工龄补助</label>
+                <input type="number" id="allowSeniority" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>特别补助</label>
+                <input type="number" id="allowSpecial" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-row">
+                <label>其他补助</label>
+                <input type="number" id="allowOther" step="0.01" min="0" value="0">
+            </div>
+            <div class="form-actions">
+                <button class="btn" onclick="closeModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveStandard()">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast toast-' + type;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function openAddModal() {
+    document.getElementById('modalTitle').textContent = '新增薪资标准';
+    document.getElementById('standardId').value = '';
+    document.getElementById('employeeId').disabled = false;
+    document.getElementById('employeeId').value = '';
+    document.getElementById('baseSalary').value = '0';
+    document.getElementById('socialBase').value = '0';
+    document.getElementById('socialRate').value = '0.08';
+    document.getElementById('fundBase').value = '0';
+    document.getElementById('fundRate').value = '0.05';
+    document.getElementById('allowAdmin').value = '0';
+    document.getElementById('allowPosition').value = '0';
+    document.getElementById('allowSkill').value = '0';
+    document.getElementById('allowSeniority').value = '0';
+    document.getElementById('allowSpecial').value = '0';
+    document.getElementById('allowOther').value = '0';
+    document.getElementById('standardModal').classList.add('open');
+}
+
+function openEditModal(id) {
+    document.getElementById('modalTitle').textContent = '编辑薪资标准';
+    document.getElementById('standardId').value = id;
+    document.getElementById('employeeId').disabled = true;
+    // 从表格行获取当前值
+    const row = event.target.closest('tr');
+    const cells = row.querySelectorAll('td');
+    document.getElementById('employeeId').value = ''; // 编辑时不改员工
+    document.getElementById('baseSalary').value = cleanNum(cells[2].textContent);
+    document.getElementById('socialBase').value = cleanNum(cells[3].textContent);
+    document.getElementById('socialRate').value = cleanNum(cells[4].textContent) / 100;
+    document.getElementById('fundBase').value = cleanNum(cells[5].textContent);
+    document.getElementById('fundRate').value = cleanNum(cells[6].textContent) / 100;
+    document.getElementById('allowAdmin').value = cleanNum(cells[7].textContent);
+    document.getElementById('allowPosition').value = cleanNum(cells[8].textContent);
+    document.getElementById('allowSkill').value = cleanNum(cells[9].textContent);
+    document.getElementById('allowSeniority').value = cleanNum(cells[10].textContent);
+    document.getElementById('allowSpecial').value = cleanNum(cells[11].textContent);
+    document.getElementById('allowOther').value = cleanNum(cells[12].textContent);
+    document.getElementById('standardModal').classList.add('open');
+}
+
+function cleanNum(s) { return parseFloat(s.replace(/[^0-9.-]/g, '')) || 0; }
+
+function closeModal() { document.getElementById('standardModal').classList.remove('open'); }
+
+async function saveStandard() {
+    const id = document.getElementById('standardId').value;
+    const isNew = !id;
+    const data = {};
+    if (isNew) {
+        data.employee_id = document.getElementById('employeeId').value;
+        if (!data.employee_id) { showToast('请选择员工', 'error'); return; }
+    }
+    data.base_salary = parseFloat(document.getElementById('baseSalary').value) || 0;
+    data.social_base = parseFloat(document.getElementById('socialBase').value) || 0;
+    data.social_rate = parseFloat(document.getElementById('socialRate').value) || 0;
+    data.housing_fund_base = parseFloat(document.getElementById('fundBase').value) || 0;
+    data.housing_fund_rate = parseFloat(document.getElementById('fundRate').value) || 0;
+    data.allow_admin = parseFloat(document.getElementById('allowAdmin').value) || 0;
+    data.allow_position = parseFloat(document.getElementById('allowPosition').value) || 0;
+    data.allow_skill = parseFloat(document.getElementById('allowSkill').value) || 0;
+    data.allow_seniority = parseFloat(document.getElementById('allowSeniority').value) || 0;
+    data.allow_special = parseFloat(document.getElementById('allowSpecial').value) || 0;
+    data.allow_other = parseFloat(document.getElementById('allowOther').value) || 0;
+
+    try {
+        const url = isNew ? '/api/salary/standards' : `/api/salary/standards/${id}`;
+        const method = isNew ? 'POST' : 'PUT';
+        const res = await fetch(url, {
+            method, headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data),
+        });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || '保存失败');
+        }
+        showToast(isNew ? '新增成功' : '更新成功');
+        closeModal();
+        location.reload();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+async function deleteStandard(id) {
+    if (!confirm('确认删除此薪资标准？')) return;
+    try {
+        const res = await fetch(`/api/salary/standards/${id}`, { method: 'DELETE' });
+        if (!res.ok) {
+            const err = await res.json();
+            throw new Error(err.detail || '删除失败');
+        }
+        showToast('删除成功');
+        location.reload();
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+document.getElementById('standardModal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>

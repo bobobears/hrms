@@ -1047,3 +1047,553 @@ async def api_export_contract_text(request: Request, contract_id: int):
             "Content-Disposition": f"attachment; filename*=utf-8''{filename_encoded}"
         },
     )
+
+
+# ═══════════════════════════════════════════════
+# 薪酬管理
+# ═══════════════════════════════════════════════
+
+import json
+
+# ── 数据校验模型 ──
+
+class SalaryStandardCreate(BaseModel):
+    employee_id: str
+    base_salary: float = 0
+    social_base: float = 0
+    social_rate: float = 0.08
+    housing_fund_base: float = 0
+    housing_fund_rate: float = 0.05
+    allow_admin: float = 0
+    allow_position: float = 0
+    allow_skill: float = 0
+    allow_seniority: float = 0
+    allow_special: float = 0
+    allow_other: float = 0
+    notes: Optional[str] = None
+
+
+class SalaryStandardUpdate(BaseModel):
+    base_salary: Optional[float] = None
+    social_base: Optional[float] = None
+    social_rate: Optional[float] = None
+    housing_fund_base: Optional[float] = None
+    housing_fund_rate: Optional[float] = None
+    allow_admin: Optional[float] = None
+    allow_position: Optional[float] = None
+    allow_skill: Optional[float] = None
+    allow_seniority: Optional[float] = None
+    allow_special: Optional[float] = None
+    allow_other: Optional[float] = None
+    notes: Optional[str] = None
+
+
+class SalaryDetailUpdate(BaseModel):
+    """工资明细编辑（只允许编辑非汇总列，且确认/发放后不可编辑）"""
+    base_salary: Optional[float] = None
+    allow_admin: Optional[float] = None
+    allow_position: Optional[float] = None
+    allow_skill: Optional[float] = None
+    allow_seniority: Optional[float] = None
+    allow_special: Optional[float] = None
+    allow_other: Optional[float] = None
+    allow_other_json: Optional[str] = None
+    attend_meal: Optional[float] = None
+    attend_field: Optional[float] = None
+    attend_overtime: Optional[float] = None
+    attend_extra: Optional[float] = None
+    perf_public_health: Optional[float] = None
+    perf_other: Optional[float] = None
+    deduct_attend: Optional[float] = None
+    deduct_social: Optional[float] = None
+    deduct_housing: Optional[float] = None
+    deduct_other: Optional[float] = None
+    deduct_other_json: Optional[str] = None
+
+
+SALARY_STATUSES = ["draft", "confirmed", "paid"]
+
+
+def _recalc_detail(d: dict) -> dict:
+    """重新计算工资明细的汇总列，原地修改并返回"""
+    allowances = (d.get("allow_admin", 0) + d.get("allow_position", 0)
+                  + d.get("allow_skill", 0) + d.get("allow_seniority", 0)
+                  + d.get("allow_special", 0) + d.get("allow_other", 0))
+    attends = (d.get("attend_meal", 0) + d.get("attend_field", 0)
+               + d.get("attend_overtime", 0) + d.get("attend_extra", 0))
+    perfs = d.get("perf_public_health", 0) + d.get("perf_other", 0)
+    d["total_gross"] = d.get("base_salary", 0) + allowances + attends + perfs
+    d["total_deduct"] = (d.get("deduct_attend", 0) + d.get("deduct_social", 0)
+                         + d.get("deduct_housing", 0) + d.get("deduct_other", 0))
+    d["total_net"] = d["total_gross"] - d["total_deduct"]
+    return d
+
+
+async def _recalc_sheet(sheet_id: int):
+    """重新计算工资表的汇总数据"""
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        cur = await db.execute(
+            "SELECT COUNT(*), COALESCE(SUM(total_gross),0), COALESCE(SUM(total_deduct),0), COALESCE(SUM(total_net),0) "
+            "FROM salary_details WHERE sheet_id=?", (sheet_id,)
+        )
+        row = await cur.fetchone()
+        await db.execute(
+            "UPDATE salary_sheets SET total_gross=?, total_deduct=?, total_net=?, employee_count=?, updated_at=datetime('now','localtime') WHERE id=?",
+            (row[1], row[2], row[3], row[0], sheet_id)
+        )
+        await db.commit()
+
+
+# ── 薪资标准管理页面 ──
+
+@app.get("/salary/standards", response_class=HTMLResponse)
+async def salary_standards_page(request: Request):
+    user = await require_login(request)
+    if user is None:
+        return RedirectResponse(url="/login")
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            """SELECT s.*, e.name as emp_name, e.department as emp_dept
+               FROM salary_standards s
+               LEFT JOIN employees e ON s.employee_id = e.employee_id
+               ORDER BY e.department, e.name"""
+        )
+        rows = await cursor.fetchall()
+        # 所有在职员工（用于选择新增）
+        emp_cursor = await db.execute(
+            "SELECT employee_id, name, department FROM employees WHERE status != '离职' ORDER BY name"
+        )
+        all_emps = await emp_cursor.fetchall()
+    return HTMLResponse(render(
+        "salary_standards.html", request=request, current_user=user,
+        standards=[dict(r) for r in rows],
+        all_employees=[dict(e) for e in all_emps],
+    ))
+
+
+@app.get("/salary/standards/data")
+async def api_salary_standards(request: Request):
+    user = await require_login(request)
+    if user is None:
+        raise HTTPException(401, "未登录")
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute(
+            """SELECT s.*, e.name as emp_name, e.department as emp_dept
+               FROM salary_standards s
+               LEFT JOIN employees e ON s.employee_id = e.employee_id
+               ORDER BY e.department, e.name"""
+        )
+        rows = await cursor.fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.post("/api/salary/standards")
+async def api_create_standard(request: Request, data: SalaryStandardCreate):
+    user = await require_login(request)
+    if user is None or user["role"] not in ("admin", "editor"):
+        raise HTTPException(403, "权限不足")
+
+    # 检查员工存在且非离职
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        cur = await db.execute("SELECT status FROM employees WHERE employee_id=?", (data.employee_id,))
+        emp = await cur.fetchone()
+        if not emp:
+            raise HTTPException(400, "员工不存在")
+        if emp[0] == "离职":
+            raise HTTPException(400, "离职员工不能设置薪资标准")
+
+        try:
+            await db.execute(
+                """INSERT INTO salary_standards
+                   (employee_id, base_salary, social_base, social_rate,
+                    housing_fund_base, housing_fund_rate,
+                    allow_admin, allow_position, allow_skill, allow_seniority,
+                    allow_special, allow_other, notes)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (data.employee_id, data.base_salary, data.social_base, data.social_rate,
+                 data.housing_fund_base, data.housing_fund_rate,
+                 data.allow_admin, data.allow_position, data.allow_skill, data.allow_seniority,
+                 data.allow_special, data.allow_other, data.notes),
+            )
+            await db.commit()
+        except aiosqlite.IntegrityError:
+            raise HTTPException(400, "该员工已有薪资标准")
+    return {"ok": True}
+
+
+@app.put("/api/salary/standards/{standard_id}")
+async def api_update_standard(request: Request, standard_id: int, data: SalaryStandardUpdate):
+    user = await require_login(request)
+    if user is None or user["role"] not in ("admin", "editor"):
+        raise HTTPException(403, "权限不足")
+
+    updates = data.model_dump(exclude_none=True)
+    if not updates:
+        return {"ok": True}
+    updates["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    set_clause = ", ".join(f"{k}=?" for k in updates)
+    values = list(updates.values()) + [standard_id]
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        await db.execute(f"UPDATE salary_standards SET {set_clause} WHERE id=?", values)
+        await db.commit()
+    return {"ok": True}
+
+
+@app.delete("/api/salary/standards/{standard_id}")
+async def api_delete_standard(request: Request, standard_id: int):
+    user = await require_login(request)
+    if user is None or user["role"] not in ("admin", "editor"):
+        raise HTTPException(403, "权限不足")
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        await db.execute("DELETE FROM salary_standards WHERE id=?", (standard_id,))
+        await db.commit()
+    return {"ok": True}
+
+
+# ── 工资表页面 ──
+
+@app.get("/salary", response_class=HTMLResponse)
+async def salary_sheets_page(request: Request):
+    user = await require_login(request)
+    if user is None:
+        return RedirectResponse(url="/login")
+    from datetime import datetime
+    now = datetime.now()
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute("SELECT * FROM salary_sheets ORDER BY year DESC, month DESC")
+        rows = await cursor.fetchall()
+    return HTMLResponse(render(
+        "salary_list.html", request=request, current_user=user,
+        sheets=[dict(r) for r in rows],
+        current_year=now.year, current_month=now.month,
+    ))
+
+
+@app.get("/salary/data")
+async def api_salary_sheets(request: Request):
+    user = await require_login(request)
+    if user is None:
+        raise HTTPException(401, "未登录")
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        cursor = await db.execute("SELECT * FROM salary_sheets ORDER BY year DESC, month DESC")
+        rows = await cursor.fetchall()
+    return [dict(r) for r in rows]
+
+
+@app.post("/api/salary/sheets")
+async def api_create_sheet(request: Request):
+    """新建工资表：创建主表 + 从薪资标准和员工生成明细"""
+    user = await require_login(request)
+    if user is None or user["role"] not in ("admin", "editor"):
+        raise HTTPException(403, "权限不足")
+
+    body = await request.json()
+    year = body.get("year")
+    month = body.get("month")
+    if not year or not month:
+        raise HTTPException(400, "请指定年份和月份")
+
+    now = datetime.now()
+    y, m = int(year), int(month)
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        # 检查是否已存在
+        cur = await db.execute("SELECT id, status FROM salary_sheets WHERE year=? AND month=?", (y, m))
+        exist = await cur.fetchone()
+        if exist:
+            raise HTTPException(400, f"{y}年{m}月工资表已存在（状态：{exist[1]}）")
+
+        # 创建主表
+        cur = await db.execute(
+            "INSERT INTO salary_sheets (year, month, status) VALUES (?,?, 'draft')", (y, m)
+        )
+        await db.commit()
+        sheet_id = cur.lastrowid
+
+        # 获取有薪资标准且在职的员工
+        cur = await db.execute(
+            """SELECT s.*, e.name as emp_name
+               FROM salary_standards s
+               JOIN employees e ON s.employee_id = e.employee_id
+               WHERE e.status != '离职'
+               ORDER BY e.department, e.name"""
+        )
+        standards = await cur.fetchall()
+
+        if not standards:
+            # 没有薪资标准也可以建空表
+            pass
+
+        # 为每人从标准复制生成明细
+        for std in standards:
+            detail = {
+                "sheet_id": sheet_id,
+                "employee_id": std["employee_id"],
+                "base_salary": std["base_salary"],
+                "allow_admin": std["allow_admin"],
+                "allow_position": std["allow_position"],
+                "allow_skill": std["allow_skill"],
+                "allow_seniority": std["allow_seniority"],
+                "allow_special": std["allow_special"],
+                "allow_other": std["allow_other"],
+                "allow_other_json": "[]",
+                # 考勤、绩效从零开始（需要手动填）
+                "attend_meal": 0, "attend_field": 0, "attend_overtime": 0, "attend_extra": 0,
+                "perf_public_health": 0, "perf_other": 0,
+                # 扣发默认只算社保/公积金（从标准自动计算）
+                "deduct_attend": 0,
+                "deduct_social": round(std["social_base"] * std["social_rate"], 2),
+                "deduct_housing": round(std["housing_fund_base"] * std["housing_fund_rate"], 2),
+                "deduct_other": 0,
+                "deduct_other_json": "[]",
+                "source": "from_standard",
+            }
+            _recalc_detail(detail)
+            await db.execute(
+                """INSERT INTO salary_details
+                   (sheet_id, employee_id, base_salary,
+                    allow_admin, allow_position, allow_skill, allow_seniority,
+                    allow_special, allow_other, allow_other_json,
+                    attend_meal, attend_field, attend_overtime, attend_extra,
+                    perf_public_health, perf_other,
+                    deduct_attend, deduct_social, deduct_housing,
+                    deduct_other, deduct_other_json,
+                    total_gross, total_deduct, total_net, source)
+                   VALUES (?,?,?, ?,?,?,?,?,?,?, ?,?,?,?, ?,?, ?,?,?, ?,?, ?,?,?,?)""",
+                (detail["sheet_id"], detail["employee_id"], detail["base_salary"],
+                 detail["allow_admin"], detail["allow_position"], detail["allow_skill"], detail["allow_seniority"],
+                 detail["allow_special"], detail["allow_other"], detail["allow_other_json"],
+                 detail["attend_meal"], detail["attend_field"], detail["attend_overtime"], detail["attend_extra"],
+                 detail["perf_public_health"], detail["perf_other"],
+                 detail["deduct_attend"], detail["deduct_social"], detail["deduct_housing"],
+                 detail["deduct_other"], detail["deduct_other_json"],
+                 detail["total_gross"], detail["total_deduct"], detail["total_net"], detail["source"]),
+            )
+        await db.commit()
+
+        # 重算汇总
+        await _recalc_sheet(sheet_id)
+
+    return {"ok": True, "id": sheet_id, "employee_count": len(standards)}
+
+
+@app.get("/salary/{sheet_id}", response_class=HTMLResponse)
+async def salary_sheet_edit(request: Request, sheet_id: int):
+    """工资表编辑页面（含完整明细表格）"""
+    user = await require_login(request)
+    if user is None:
+        return RedirectResponse(url="/login")
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute("SELECT * FROM salary_sheets WHERE id=?", (sheet_id,))
+        sheet = await cur.fetchone()
+        if not sheet:
+            raise HTTPException(404, "工资表不存在")
+
+        cur = await db.execute(
+            """SELECT d.*, e.name as emp_name, e.department as emp_dept
+               FROM salary_details d
+               LEFT JOIN employees e ON d.employee_id = e.employee_id
+               WHERE d.sheet_id=?
+               ORDER BY e.department, e.name""",
+            (sheet_id,),
+        )
+        details = await cur.fetchall()
+
+    return HTMLResponse(render(
+        "salary_edit.html", request=request, current_user=user,
+        sheet=dict(sheet), details=[dict(d) for d in details],
+    ))
+
+
+@app.get("/api/salary/sheets/{sheet_id}/details")
+async def api_sheet_details(request: Request, sheet_id: int):
+    """获取某工资表的明细数据（API 供前端刷新用）"""
+    user = await require_login(request)
+    if user is None:
+        raise HTTPException(401, "未登录")
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute("SELECT * FROM salary_sheets WHERE id=?", (sheet_id,))
+        sheet = await cur.fetchone()
+        if not sheet:
+            raise HTTPException(404, "工资表不存在")
+
+        cur = await db.execute(
+            """SELECT d.*, e.name as emp_name, e.department as emp_dept
+               FROM salary_details d
+               LEFT JOIN employees e ON d.employee_id = e.employee_id
+               WHERE d.sheet_id=?
+               ORDER BY e.department, e.name""",
+            (sheet_id,),
+        )
+        details = await cur.fetchall()
+
+    return {
+        "sheet": dict(sheet),
+        "details": [dict(d) for d in details],
+    }
+
+
+@app.get("/api/salary/details/{detail_id}")
+async def api_get_detail(request: Request, detail_id: int):
+    """获取单条工资明细"""
+    user = await require_login(request)
+    if user is None:
+        raise HTTPException(401, "未登录")
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        cur = await db.execute(
+            """SELECT d.*, e.name as emp_name
+               FROM salary_details d
+               LEFT JOIN employees e ON d.employee_id = e.employee_id
+               WHERE d.id=?""",
+            (detail_id,),
+        )
+        detail = await cur.fetchone()
+        if not detail:
+            raise HTTPException(404, "明细不存在")
+    return dict(detail)
+
+
+@app.put("/api/salary/details/{detail_id}")
+async def api_update_detail(request: Request, detail_id: int, data: SalaryDetailUpdate):
+    """更新工资明细中的一项（编辑模式）"""
+    user = await require_login(request)
+    if user is None or user["role"] not in ("admin", "editor"):
+        raise HTTPException(403, "权限不足")
+
+    updates = data.model_dump(exclude_none=True)
+    if not updates:
+        return {"ok": True}
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        db.row_factory = aiosqlite.Row
+        # 检查工资表状态
+        cur = await db.execute(
+            """SELECT s.status FROM salary_details d
+               JOIN salary_sheets s ON d.sheet_id = s.id
+               WHERE d.id=?""",
+            (detail_id,),
+        )
+        row = await cur.fetchone()
+        if not row:
+            raise HTTPException(404, "明细不存在")
+        if row["status"] != "draft":
+            raise HTTPException(400, "已确认或已发放的工资表不可编辑")
+
+        # 更新字段
+        updates["updated_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        set_clause = ", ".join(f"{k}=?" for k in updates)
+        values = list(updates.values()) + [detail_id]
+        await db.execute(f"UPDATE salary_details SET {set_clause} WHERE id=?", values)
+
+        # 获取当前完整行用于重算
+        cur = await db.execute("SELECT * FROM salary_details WHERE id=?", (detail_id,))
+        detail = dict(await cur.fetchone())
+        _recalc_detail(detail)
+
+        await db.execute(
+            """UPDATE salary_details SET total_gross=?, total_deduct=?, total_net=?, updated_at=datetime('now','localtime') WHERE id=?""",
+            (detail["total_gross"], detail["total_deduct"], detail["total_net"], detail_id),
+        )
+        await db.commit()
+
+        # 重算工资表汇总
+        await _recalc_sheet(detail["sheet_id"])
+
+    return {"ok": True, "detail": detail}
+
+
+@app.post("/api/salary/sheets/{sheet_id}/confirm")
+async def api_confirm_sheet(request: Request, sheet_id: int):
+    """确认工资表（draft → confirmed）"""
+    user = await require_login(request)
+    if user is None or user["role"] != "admin":
+        raise HTTPException(403, "仅管理员可确认工资表")
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        cur = await db.execute("SELECT status FROM salary_sheets WHERE id=?", (sheet_id,))
+        row = await cur.fetchone()
+        if not row:
+            raise HTTPException(404, "工资表不存在")
+        if row[0] != "draft":
+            raise HTTPException(400, f"当前状态为 {row[0]}，无法确认")
+        await db.execute(
+            "UPDATE salary_sheets SET status='confirmed', updated_at=datetime('now','localtime') WHERE id=?",
+            (sheet_id,),
+        )
+        await db.commit()
+    return {"ok": True}
+
+
+@app.post("/api/salary/sheets/{sheet_id}/unconfirm")
+async def api_unconfirm_sheet(request: Request, sheet_id: int):
+    """撤销确认（confirmed → draft，仅 admin）"""
+    user = await require_login(request)
+    if user is None or user["role"] != "admin":
+        raise HTTPException(403, "权限不足")
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        cur = await db.execute("SELECT status FROM salary_sheets WHERE id=?", (sheet_id,))
+        row = await cur.fetchone()
+        if not row:
+            raise HTTPException(404, "工资表不存在")
+        if row[0] != "confirmed":
+            raise HTTPException(400, f"当前状态为 {row[0]}，无法撤销确认")
+        await db.execute(
+            "UPDATE salary_sheets SET status='draft', updated_at=datetime('now','localtime') WHERE id=?",
+            (sheet_id,),
+        )
+        await db.commit()
+    return {"ok": True}
+
+
+@app.post("/api/salary/sheets/{sheet_id}/pay")
+async def api_pay_sheet(request: Request, sheet_id: int):
+    """发放工资（confirmed → paid，仅 admin）"""
+    user = await require_login(request)
+    if user is None or user["role"] != "admin":
+        raise HTTPException(403, "仅管理员可发放工资")
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        cur = await db.execute("SELECT status FROM salary_sheets WHERE id=?", (sheet_id,))
+        row = await cur.fetchone()
+        if not row:
+            raise HTTPException(404, "工资表不存在")
+        if row[0] != "confirmed":
+            raise HTTPException(400, f"当前状态为 {row[0]}，无法发放")
+        await db.execute(
+            "UPDATE salary_sheets SET status='paid', updated_at=datetime('now','localtime') WHERE id=?",
+            (sheet_id,),
+        )
+        await db.commit()
+    return {"ok": True}
+
+
+@app.delete("/api/salary/sheets/{sheet_id}")
+async def api_delete_sheet(request: Request, sheet_id: int):
+    """删除工资表（仅 draaft 状态可删）"""
+    user = await require_login(request)
+    if user is None or user["role"] not in ("admin", "editor"):
+        raise HTTPException(403, "权限不足")
+
+    async with aiosqlite.connect(str(DB_PATH)) as db:
+        cur = await db.execute("SELECT status FROM salary_sheets WHERE id=?", (sheet_id,))
+        row = await cur.fetchone()
+        if not row:
+            raise HTTPException(404, "工资表不存在")
+        if row[0] != "draft":
+            raise HTTPException(400, "只能删除草稿状态的工资表")
+        # 级联删除明细（ON DELETE CASCADE）
+        await db.execute("DELETE FROM salary_sheets WHERE id=?", (sheet_id,))
+        await db.commit()
+    return {"ok": True}

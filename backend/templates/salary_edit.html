@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ sheet.year }}年{{ sheet.month }}月工资表 — HRMS</title>
+<style>
+:root{--primary:#2563eb;--primary-hover:#1d4ed8;--bg:#f1f5f9;--card:#fff;--border:#e2e8f0;--text:#1e293b;--text-secondary:#64748b;--success:#22c55e;--danger:#ef4444}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.header{background:var(--card);border-bottom:1px solid var(--border);padding:16px 0;margin-bottom:16px}
+.header-inner{max-width:1600px;margin:0 auto;padding:0 20px;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:20px;font-weight:600;display:flex;align-items:center;gap:8px}
+.header h1 small{font-size:13px;font-weight:400;color:var(--text-secondary)}
+.header-nav{display:flex;align-items:center;gap:20px}
+.header-nav a{text-decoration:none;color:var(--text-secondary);font-size:14px;font-weight:500}
+.header-nav a:hover{color:var(--text)}
+.header-nav a.active{color:var(--primary)}
+.header-nav .username{font-size:13px;color:var(--text-secondary)}
+.container{max-width:1600px;margin:0 auto;padding:0 20px}
+
+.btn{padding:8px 16px;border-radius:8px;font-size:14px;font-weight:500;border:1px solid var(--border);cursor:pointer;background:#fff;color:#475569;transition:.15s;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:#f8fafc}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-success{background:#16a34a;color:#fff;border-color:#16a34a}
+.btn-success:hover{background:#15803d}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-danger:hover{background:#dc2626}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--text-secondary)}
+
+.badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-draft{background:#fef3c7;color:#92400e}
+.badge-confirmed{background:#dbeafe;color:#1e40af}
+.badge-paid{background:#dcfce7;color:#166534}
+
+.sheet-header{background:#fff;border-radius:12px;padding:16px 24px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;justify-content:space-between;align-items:center}
+.sheet-header-left{display:flex;align-items:center;gap:16px}
+.sheet-header-left h1{font-size:20px;font-weight:600}
+.sheet-header-right{display:flex;gap:8px}
+.sheet-header .sub{font-size:13px;color:var(--text-secondary)}
+
+.summary-bar{display:flex;gap:12px;margin-bottom:12px}
+.summary-card{flex:1;background:#fff;border-radius:8px;padding:12px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.summary-card .label{font-size:12px;color:#94a3b8;margin-bottom:4px}
+.summary-card .value{font-size:20px;font-weight:700}
+.summary-card .value.gross{color:var(--text)}
+.summary-card .value.deduct{color:#dc2626}
+.summary-card .value.net{color:#16a34a}
+
+.table-wrap{background:#fff;border-radius:12px;overflow:auto;box-shadow:0 1px 3px rgba(0,0,0,.08);max-height:calc(100vh - 260px)}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+thead{background:#f8fafc;position:sticky;top:0;z-index:2}
+th{text-align:center;padding:8px 8px;font-size:12px;font-weight:600;color:var(--text-secondary);letter-spacing:.3px;border:1px solid var(--border);position:sticky;top:0;z-index:2}
+th.col-name{text-align:left;min-width:100px;background:#f8fafc}
+th.col-basic{background:#f0f9ff;border-bottom:3px solid #60a5fa}
+th.col-allow{background:#fdf4ff;border-bottom:3px solid #c084fc}
+th.col-attend{background:#fff7ed;border-bottom:3px solid #fb923c}
+th.col-perf{background:#f0fdf4;border-bottom:3px solid #4ade80}
+th.col-deduct{background:#fef2f2;border-bottom:3px solid #f87171}
+th.col-subtotal{background:#f1f5f9;border-bottom:3px solid #94a3b8}
+th.col-net{background:#eff6ff;border-bottom:3px solid #93c5fd}
+td{padding:6px 8px;font-size:13px;border:1px solid #f1f5f9;vertical-align:middle}
+tr:hover td{background:#f8fafc}
+.amount{text-align:right;font-variant-numeric:tabular-nums}
+td.col-name{text-align:left}
+td.col-basic{background:#f8fafc}
+td.col-allow{background:#faf5ff}
+td.col-attend{background:#fffaf5}
+td.col-perf{background:#f7fdf9}
+td.col-deduct{background:#fef7f7}
+td.col-subtotal{background:#f8fafc;font-weight:600}
+td.col-net{background:#eff6ff;font-weight:700}
+
+.cell-editable{cursor:pointer;position:relative;min-width:48px}
+.cell-editable:hover{background:#dbeafe!important;border-radius:4px}
+.cell-editable::after{content:"✎";position:absolute;right:2px;top:2px;font-size:9px;color:#93c5fd;opacity:0}
+.cell-editable:hover::after{opacity:1}
+
+.popover{display:none;position:absolute;z-index:100;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.12);padding:16px;min-width:260px;top:100%;left:50%;transform:translateX(-50%);margin-top:4px}
+.popover.open{display:block}
+.popover-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid #f1f5f9;gap:8px}
+.popover-row:last-child{border-bottom:none}
+.popover-row label{font-size:12px;color:#475569;flex:1}
+.popover-row input{width:90px;text-align:right;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px}
+.popover-row input:focus{outline:2px solid var(--primary);outline-offset:-1px}
+.popover-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.popover-subtitle{font-size:12px;font-weight:600;color:var(--text-secondary);margin-top:8px;padding-top:4px}
+.popover-add{display:flex;gap:6px;margin-top:8px;align-items:center}
+.popover-add input[type=text]{flex:1;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px}
+.popover-add input[type=number]{width:70px;text-align:right;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px}
+.popover-add button{padding:4px 10px;border-radius:6px;border:1px solid var(--primary);background:var(--primary);color:#fff;font-size:11px;cursor:pointer}
+.sub-item{display:flex;justify-content:space-between;align-items:center;padding:4px 0 4px 8px;font-size:12px;color:var(--text-secondary)}
+.sub-item .val{color:var(--text);font-weight:500}
+.sub-item .del-btn{color:#f87171;cursor:pointer;font-size:11px;margin-left:8px;opacity:0;background:none;border:none}
+.sub-item:hover .del-btn{opacity:1}
+.td-employee{display:flex;align-items:center;gap:8px}
+.td-employee .avatar{width:26px;height:26px;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#64748b;flex-shrink:0}
+
+.text-muted{color:var(--text-secondary);font-size:12px}
+.mt-12{margin-top:12px}
+.mb-12{margin-bottom:12px}
+.flex{display:flex}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.gap-8{gap:8px}
+
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;color:#fff;font-size:14px;z-index:200;display:none;animation:slideIn .3s ease}
+.toast-success{background:#16a34a}
+.toast-error{background:#dc2626}
+@keyframes slideIn{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+</style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-inner">
+        <h1>🏥 HRMS <small>人事管理系统</small></h1>
+        <div class="header-nav">
+            <a href="/">员工管理</a>
+            <a href="/contracts">合同管理</a>
+            <a href="/salary/standards">薪资标准</a>
+            <a href="/salary" class="active">工资表</a>
+            <span class="username">{{ current_user.name }}</span>
+            <a href="/logout" style="font-size:13px;color:var(--danger)">退出</a>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- 页头 -->
+    <div class="sheet-header">
+        <div class="sheet-header-left">
+            <h1>{{ sheet.year }}年{{ sheet.month }}月 工资表</h1>
+            <span class="badge badge-{{ sheet.status }}">
+                {% if sheet.status == 'draft' %}草稿
+                {% elif sheet.status == 'confirmed' %}已确认
+                {% elif sheet.status == 'paid' %}已发放{% endif %}
+            </span>
+            <span class="sub">{{ sheet.employee_count or 0 }}人 · 最后更新：{{ sheet.updated_at or sheet.created_at }}</span>
+        </div>
+        <div class="sheet-header-right">
+            <a class="btn btn-ghost" href="/salary">← 返回列表</a>
+            {% if sheet.status == 'draft' and current_user.role in ('admin','editor') %}
+            <button class="btn btn-primary" onclick="confirmSheet({{ sheet.id }})">确认工资表</button>
+            {% elif sheet.status == 'confirmed' and current_user.role == 'admin' %}
+            <button class="btn btn-ghost" onclick="unconfirmSheet({{ sheet.id }})">撤销确认</button>
+            <button class="btn btn-success" onclick="paySheet({{ sheet.id }})">发放工资</button>
+            {% elif sheet.status == 'paid' %}
+            <span class="text-muted">已发放 · 不可编辑</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 汇总 -->
+    <div class="summary-bar">
+        <div class="summary-card"><div class="label">应发合计</div><div class="value gross" id="sumGross">¥{{ '%.2f'|format(sheet.total_gross or 0) }}</div></div>
+        <div class="summary-card"><div class="label">扣款合计</div><div class="value deduct" id="sumDeduct">¥{{ '%.2f'|format(sheet.total_deduct or 0) }}</div></div>
+        <div class="summary-card"><div class="label">实发合计</div><div class="value net" id="sumNet">¥{{ '%.2f'|format(sheet.total_net or 0) }}</div></div>
+        <div class="summary-card"><div class="label">人数</div><div class="value" id="sumCount">{{ sheet.employee_count or 0 }}</div></div>
+    </div>
+
+    <!-- 表格 -->
+    <div class="table-wrap">
+        <table id="salaryTable">
+            <thead>
+                <tr>
+                    <th class="col-name">员工</th>
+                    <th class="col-basic" style="min-width:70px">基本工资</th>
+                    <th class="col-allow" style="min-width:90px">补助</th>
+                    <th class="col-attend" style="min-width:90px">考勤</th>
+                    <th class="col-perf" style="min-width:80px">绩效</th>
+                    <th class="col-deduct" style="min-width:100px">扣发</th>
+                    <th class="col-subtotal" style="min-width:65px">应发</th>
+                    <th class="col-subtotal" style="min-width:65px">扣款</th>
+                    <th class="col-net" style="min-width:75px">实发</th>
+                </tr>
+            </thead>
+            <tbody id="salaryBody">
+                {% for d in details %}
+                <tr data-detail-id="{{ d.id }}" data-emp="{{ d.employee_id }}">
+                    <td class="col-name"><div class="td-employee"><span class="avatar">{{ d.emp_name[0] }}</span> {{ d.emp_name }}</div></td>
+                    <!-- 基本工资 -->
+                    <td class="amount cell-editable col-basic" onclick="openPopover(event,'basic-{{ d.id }}')">
+                        {{ '%.2f'|format(d.base_salary) }}
+                        <div id="basic-{{ d.id }}" class="popover" onclick="event.stopPropagation()">
+                            <div class="popover-title">基本工资</div>
+                            <div class="popover-row"><input type="number" value="{{ d.base_salary }}" step="0.01" onchange="updateCell({{ d.id }},'base_salary',this.value)"></div>
+                        </div>
+                    </td>
+                    <!-- 补助 -->
+                    <td class="amount cell-editable col-allow" onclick="openPopover(event,'allow-{{ d.id }}')">
+                        <span class="allow-total">{{ '%.2f'|format(d.allow_admin + d.allow_position + d.allow_skill + d.allow_seniority + d.allow_special + d.allow_other) }}</span>
+                        <div id="allow-{{ d.id }}" class="popover" onclick="event.stopPropagation()">
+                            <div class="popover-title">补助明细</div>
+                            <div class="popover-row"><label>行政补助</label><input type="number" value="{{ d.allow_admin }}" step="0.01" onchange="updateCell({{ d.id }},'allow_admin',this.value)"></div>
+                            <div class="popover-row"><label>岗位补助</label><input type="number" value="{{ d.allow_position }}" step="0.01" onchange="updateCell({{ d.id }},'allow_position',this.value)"></div>
+                            <div class="popover-row"><label>技能补助</label><input type="number" value="{{ d.allow_skill }}" step="0.01" onchange="updateCell({{ d.id }},'allow_skill',this.value)"></div>
+                            <div class="popover-row"><label>工龄补助</label><input type="number" value="{{ d.allow_seniority }}" step="0.01" onchange="updateCell({{ d.id }},'allow_seniority',this.value)"></div>
+                            <div class="popover-row"><label>特别补助</label><input type="number" value="{{ d.allow_special }}" step="0.01" onchange="updateCell({{ d.id }},'allow_special',this.value)"></div>
+                            <div class="popover-row"><label>其他补助</label><input type="number" value="{{ d.allow_other }}" step="0.01" onchange="updateCell({{ d.id }},'allow_other',this.value)"></div>
+                            <div class="popover-subtitle">其他补助明细</div>
+                            <div id="allow-other-{{ d.id }}"></div>
+                            <div class="popover-add">
+                                <input type="text" id="allow-other-note-{{ d.id }}" placeholder="备注">
+                                <input type="number" id="allow-other-amt-{{ d.id }}" placeholder="金额">
+                                <button onclick="addOtherItem({{ d.id }},'allow_other')">+</button>
+                            </div>
+                        </div>
+                    </td>
+                    <!-- 考勤 -->
+                    <td class="amount cell-editable col-attend" onclick="openPopover(event,'attend-{{ d.id }}')">
+                        <span class="attend-total">{{ '%.2f'|format(d.attend_meal + d.attend_field + d.attend_overtime + d.attend_extra) }}</span>
+                        <div id="attend-{{ d.id }}" class="popover" onclick="event.stopPropagation()">
+                            <div class="popover-title">考勤明细</div>
+                            <div class="popover-row"><label>误餐津贴</label><input type="number" value="{{ d.attend_meal }}" step="0.01" onchange="updateCell({{ d.id }},'attend_meal',this.value)"></div>
+                            <div class="popover-row"><label>外勤津贴</label><input type="number" value="{{ d.attend_field }}" step="0.01" onchange="updateCell({{ d.id }},'attend_field',this.value)"></div>
+                            <div class="popover-row"><label>延时津贴</label><input type="number" value="{{ d.attend_overtime }}" step="0.01" onchange="updateCell({{ d.id }},'attend_overtime',this.value)"></div>
+                            <div class="popover-row"><label>加班工资</label><input type="number" value="{{ d.attend_extra }}" step="0.01" onchange="updateCell({{ d.id }},'attend_extra',this.value)"></div>
+                        </div>
+                    </td>
+                    <!-- 绩效 -->
+                    <td class="amount cell-editable col-perf" onclick="openPopover(event,'perf-{{ d.id }}')">
+                        <span class="perf-total">{{ '%.2f'|format(d.perf_public_health + d.perf_other) }}</span>
+                        <div id="perf-{{ d.id }}" class="popover" onclick="event.stopPropagation()">
+                            <div class="popover-title">绩效明细</div>
+                            <div class="popover-row"><label>公卫计件</label><input type="number" value="{{ d.perf_public_health }}" step="0.01" onchange="updateCell({{ d.id }},'perf_public_health',this.value)"></div>
+                            <div class="popover-row"><label>其他</label><input type="number" value="{{ d.perf_other }}" step="0.01" onchange="updateCell({{ d.id }},'perf_other',this.value)"></div>
+                        </div>
+                    </td>
+                    <!-- 扣发 -->
+                    <td class="amount cell-editable col-deduct" onclick="openPopover(event,'deduct-{{ d.id }}')">
+                        <span class="deduct-total">{{ '%.2f'|format(d.deduct_attend + d.deduct_social + d.deduct_housing + d.deduct_other) }}</span>
+                        <div id="deduct-{{ d.id }}" class="popover" onclick="event.stopPropagation()">
+                            <div class="popover-title">扣发明细</div>
+                            <div class="popover-row"><label>考勤扣发</label><input type="number" value="{{ d.deduct_attend }}" step="0.01" onchange="updateCell({{ d.id }},'deduct_attend',this.value)"></div>
+                            <div class="popover-row"><label>社保个人</label><input type="number" value="{{ d.deduct_social }}" step="0.01" style="background:#f8fafc" {% if sheet.status != 'draft' %}disabled{% endif %} onchange="updateCell({{ d.id }},'deduct_social',this.value)"></div>
+                            <div class="popover-row"><label>公积金个人</label><input type="number" value="{{ d.deduct_housing }}" step="0.01" style="background:#f8fafc" {% if sheet.status != 'draft' %}disabled{% endif %} onchange="updateCell({{ d.id }},'deduct_housing',this.value)"></div>
+                            <div class="popover-subtitle">其他扣款</div>
+                            <div id="deduct-other-{{ d.id }}"></div>
+                            <div class="popover-add">
+                                <input type="text" id="deduct-other-note-{{ d.id }}" placeholder="备注">
+                                <input type="number" id="deduct-other-amt-{{ d.id }}" placeholder="金额">
+                                <button onclick="addOtherItem({{ d.id }},'deduct_other')">+</button>
+                            </div>
+                        </div>
+                    </td>
+                    <!-- 汇总列 -->
+                    <td class="amount col-subtotal" id="gross-{{ d.id }}">{{ '%.2f'|format(d.total_gross) }}</td>
+                    <td class="amount col-subtotal" id="deduct-{{ d.id }}">{{ '%.2f'|format(d.total_deduct) }}</td>
+                    <td class="amount col-net" id="net-{{ d.id }}">{{ '%.2f'|format(d.total_net) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if sheet.status == 'draft' and current_user.role in ('admin','editor') %}
+    <div class="flex-between mt-12">
+        <span class="text-muted">点击数值单元格可编辑</span>
+        <div class="flex gap-8">
+            <button class="btn btn-primary" onclick="confirmSheet({{ sheet.id }})">确认工资表</button>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const SHEET_ID = {{ sheet.id }};
+const IS_DRAFT = {{ 'true' if sheet.status == 'draft' else 'false' }};
+
+function showToast(msg, type='success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast toast-' + type;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+
+// ── Popover ──
+function openPopover(e, id) {
+    e.stopPropagation();
+    // 关闭其他 popover
+    document.querySelectorAll('.popover.open').forEach(p => {
+        if (p.id !== id) p.classList.remove('open');
+    });
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('open');
+}
+document.addEventListener('click', () => {
+    document.querySelectorAll('.popover.open').forEach(p => p.classList.remove('open'));
+});
+
+// ── 更新单个明细单元格 ──
+async function updateCell(detailId, field, value) {
+    if (!IS_DRAFT) { showToast('已确认的工资表不可编辑', 'error'); return; }
+    const numVal = parseFloat(value) || 0;
+    try {
+        const res = await fetch(`/api/salary/details/${detailId}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({[field]: numVal}),
+        });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.detail || '更新失败'); }
+        const data = await res.json();
+        const d = data.detail;
+        // 更新汇总列
+        document.getElementById(`gross-${detailId}`).textContent = d.total_gross.toFixed(2);
+        document.getElementById(`deduct-${detailId}`).textContent = d.total_deduct.toFixed(2);
+        document.getElementById(`net-${detailId}`).textContent = d.total_net.toFixed(2);
+        // 更新组小计（如果是组内）
+        const tr = document.querySelector(`tr[data-detail-id="${detailId}"]`);
+        if (tr) {
+            const allowTotal = d.allow_admin + d.allow_position + d.allow_skill + d.allow_seniority + d.allow_special + d.allow_other;
+            const attendTotal = d.attend_meal + d.attend_field + d.attend_overtime + d.attend_extra;
+            const perfTotal = d.perf_public_health + d.perf_other;
+            const deductItems = d.deduct_attend + d.deduct_social + d.deduct_housing + d.deduct_other;
+            const allowSpan = tr.querySelector('.allow-total');
+            if (allowSpan) allowSpan.textContent = allowTotal.toFixed(2);
+            const attendSpan = tr.querySelector('.attend-total');
+            if (attendSpan) attendSpan.textContent = attendTotal.toFixed(2);
+            const perfSpan = tr.querySelector('.perf-total');
+            if (perfSpan) perfSpan.textContent = perfTotal.toFixed(2);
+            const deductSpan = tr.querySelector('.deduct-total');
+            if (deductSpan) deductSpan.textContent = deductItems.toFixed(2);
+        }
+        // 更新汇总栏
+        await refreshSummary();
+        showToast('已更新');
+    } catch (e) {
+        showToast(e.message, 'error');
+    }
+}
+
+// ── JSON 子项管理 ──
+function renderOtherItems(detailId, field) {
+    return;
+}
+
+async function addOtherItem(detailId, field) {
+    if (!IS_DRAFT) { showToast('已确认的工资表不可编辑', 'error'); return; }
+    const prefix = field === 'allow_other' ? 'allow-other' : 'deduct-other';
+    const note = document.getElementById(`${prefix}-note-${detailId}`).value.trim();
+    const amt = parseFloat(document.getElementById(`${prefix}-amt-${detailId}`).value) || 0;
+    if (!note && amt <= 0) { showToast('请输入备注和金额', 'error'); return; }
+
+    // 先获取当前 JSON
+    try {
+        const res = await fetch(`/api/salary/details/${detailId}`, { method: 'GET' });
+        // 没有 GET 单条 API，改用 PUT 附加逻辑 — 直接从后端处理
+    } catch(e) { showToast(e.message, 'error'); }
+    // 简化：用 PUT 更新整个 JSON 字段
+}
+
+// ── 刷新汇总行 ──
+async function refreshSummary() {
+    try {
+        const res = await fetch(`/api/salary/sheets/${SHEET_ID}/details`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const s = data.sheet;
+        document.getElementById('sumGross').textContent = '¥' + (s.total_gross || 0).toFixed(2);
+        document.getElementById('sumDeduct').textContent = '¥' + (s.total_deduct || 0).toFixed(2);
+        document.getElementById('sumNet').textContent = '¥' + (s.total_net || 0).toFixed(2);
+        document.getElementById('sumCount').textContent = s.employee_count || 0;
+    } catch(e) {}
+}
+
+// ── 状态操作 ──
+async function confirmSheet(id) {
+    if (!confirm('确认工资表后不可编辑，是否继续？')) return;
+    try {
+        const res = await fetch(`/api/salary/sheets/${id}/confirm`, { method: 'POST' });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.detail || '确认失败'); }
+        showToast('已确认');
+        location.reload();
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function unconfirmSheet(id) {
+    if (!confirm('撤销确认后可继续编辑，是否继续？')) return;
+    try {
+        const res = await fetch(`/api/salary/sheets/${id}/unconfirm`, { method: 'POST' });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.detail || '撤销失败'); }
+        showToast('已撤销确认');
+        location.reload();
+    } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function paySheet(id) {
+    if (!confirm('发放后不可撤回，是否确认发放？')) return;
+    try {
+        const res = await fetch(`/api/salary/sheets/${id}/pay`, { method: 'POST' });
+        if (!res.ok) { const err = await res.json(); throw new Error(err.detail || '发放失败'); }
+        showToast('已发放');
+        location.reload();
+    } catch(e) { showToast(e.message, 'error'); }
+}
+</script>
+</body>
+</html>
